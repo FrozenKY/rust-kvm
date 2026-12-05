@@ -1,0 +1,33 @@
+name: Windows Build & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (MSRV 1.88+ with ARM64 Android target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Check Windows binary compilation
+        run: cargo check --all-targets
+
+      - name: Run Windows unit tests (software + security suite)
+        run: cargo test -- --skip test_hw_h264
+
+      - name: Run Android RustCore unit tests & ARM64 compile check
+        run: |
+          cargo test --manifest-path android/rust-core/Cargo.toml
+          cargo check --manifest-path android/rust-core/Cargo.toml --target aarch64-linux-android
+
+      - name: Build static release executable
+        run: cargo build --release
