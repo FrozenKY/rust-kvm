@@ -1,0 +1,17 @@
+[package]
+name = "rust-kvm"
+version = "0.41.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Ultra-low-latency, zero-dependency Windows Software KVM in Rust (UDP fast-path + TCP control + clipboard sync)"
+
+[[bin]]
+name = "rust-kvm"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

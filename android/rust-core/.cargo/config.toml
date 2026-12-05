@@ -1,0 +1,9 @@
+[target.aarch64-linux-android]
+# Use rustc's bundled rust-lld (override via CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER if needed)
+linker = "rust-lld"
+rustflags = [
+    "-C", "linker-flavor=ld.lld",
+    "-C", "link-arg=-z",
+    "-C", "link-arg=max-page-size=16384",
+    "-C", "link-arg=--no-undefined",
+]

@@ -1,0 +1,37 @@
+# Rust 构建中间产物
+/target/
+/android/rust-core/target/
+
+# Android 构建与打包产物
+/android/build/
+/android/build-adb/
+/android/.gradle/
+*.apk
+*.idsig
+
+# 签名密钥、证书与运行期配置/日志（严禁入库）
+*.keystore
+*.jks
+*.pfx
+*.cer
+*.san
+*.key
+*.pem
+rust-kvm.ini
+*.log
+*.exe
+
+# 本地工具审计、开发草稿与临时日志
+/.gstack/
+/.agents/
+/.stitch/
+/docs/superpowers/
+/docs/design-concepts/
+/docs/commercial_readiness_pack.md
+/dist/
+*.bak
+*.tmp
+Thumbs.db
+.DS_Store
+
+# 注意：src/assets/rustkvm-adb.jar 被 src/phone.rs 通过 include_bytes! 内嵌，需保留在版本库中

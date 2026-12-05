@@ -1,0 +1,5689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RustKVM</title>
+<style>
+  :root {
+    --sidebar-top: #F3F7FD;
+    --sidebar-bot: #ECF2FA;
+    --canvas: #FFFFFF;
+    --soft: #F8FAFC;
+    --muted: #EEF2F7;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.14);
+    --divider: rgba(15, 23, 42, 0.06);
+
+    --ink: #0F172A;
+    --ink-2: #475569;
+    --ink-3: #64748B;
+    --ink-4: #94A3B8;
+
+    --blue: #2563EB;
+    --blue-hover: #1D4ED8;
+    --blue-soft: #EFF6FF;
+    --blue-border: rgba(37, 99, 235, 0.24);
+    --blue-halo: rgba(37, 99, 235, 0.20);
+
+    --green: #10B981;
+    --green-dark: #047857;
+    --green-soft: rgba(16, 185, 129, 0.11);
+
+    --amber: #F59E0B;
+    --amber-dark: #B45309;
+    --amber-soft: rgba(245, 158, 11, 0.12);
+
+    --purple: #7C3AED;
+    --purple-soft: rgba(124, 58, 237, 0.10);
+
+    --red: #EF4444;
+    --red-dark: #DC2626;
+    --red-soft: rgba(239, 68, 68, 0.095);
+    --red-hover: rgba(239, 68, 68, 0.16);
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-card: 0 4px 16px -6px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-nav: 0 2px 8px -2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(37, 99, 235, 0.12);
+
+    --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", -apple-system, sans-serif;
+    --font-mono: "Cascadia Mono", "Consolas", "Segoe UI Mono", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  input, select, .selectable {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .workspace {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 192px 1fr;
+    position: relative;
+  }
+
+  /* ==================== Left Airy Navigation Sidebar ==================== */
+  .sidebar {
+    background: linear-gradient(180deg, var(--sidebar-top) 0%, var(--sidebar-bot) 100%);
+    border-right: 1px solid var(--border);
+    padding: 13px 12px 13px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+
+  .sb-top {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sb-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 2px 4px;
+    cursor: default;
+  }
+
+  .sb-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+    box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .sb-brand-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+
+  .sb-brand-ver {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+    margin-top: 1px;
+  }
+
+  .nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .nav-cap {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-3);
+    padding: 6px 9px 3px;
+  }
+  .nav-cap:first-child {
+    padding-top: 0;
+  }
+
+  .nav-item {
+    height: 35px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .nav-item:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.68);
+    color: var(--ink);
+  }
+  .nav-item.active {
+    background: #FFFFFF;
+    color: var(--blue);
+    box-shadow: var(--shadow-nav);
+  }
+
+  .nav-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.10);
+    color: var(--blue);
+  }
+
+  /* Sidebar Footer: Always-visible Status & Primary Control */
+  .sb-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .status-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.2s;
+  }
+  .status-card[data-level="connected"] {
+    border-color: rgba(16, 185, 129, 0.28);
+  }
+  .status-card[data-level="controlling"] {
+    border-color: rgba(37, 99, 235, 0.30);
+  }
+  .status-card[data-level="waiting"] {
+    border-color: rgba(245, 158, 11, 0.30);
+  }
+  .status-card[data-level="error"] {
+    border-color: rgba(239, 68, 68, 0.30);
+  }
+
+  .st-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-2);
+    min-width: 0;
+  }
+  .status-card[data-level="connected"] .st-row { color: var(--green-dark); }
+  .status-card[data-level="controlling"] .st-row { color: var(--blue); }
+  .status-card[data-level="waiting"] .st-row { color: var(--amber-dark); }
+  .status-card[data-level="error"] .st-row { color: var(--red-dark); }
+
+  .st-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #94A3B8;
+  }
+  .status-card[data-level="connected"] .st-dot {
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  }
+  .status-card[data-level="controlling"] .st-dot {
+    background: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+  }
+  .status-card[data-level="waiting"] .st-dot {
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+  }
+  .status-card[data-level="error"] .st-dot {
+    background: var(--red);
+  }
+
+  .st-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .st-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 13px;
+  }
+
+  .btn-sb-cta {
+    height: 36px;
+    width: 100%;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+    color: #FFFFFF;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: all 0.16s ease;
+  }
+  .btn-sb-cta:hover {
+    background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+  }
+  .btn-sb-cta.running {
+    background: var(--red-soft);
+    color: var(--red-dark);
+    border: 1px solid rgba(239, 68, 68, 0.26);
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-sb-cta.running:hover {
+    background: var(--red-hover);
+  }
+
+  .lang-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--muted);
+    border: 1px solid rgba(15, 23, 42, 0.05);
+    gap: 2px;
+  }
+  .lang-opt {
+    height: 26px;
+    padding: 0 11px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .lang-opt:hover:not(.active) {
+    color: var(--ink);
+  }
+  .lang-opt.active {
+    background: #FFFFFF;
+    color: var(--blue);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+  }
+  #view-system .s-row {
+    min-height: 38px;
+    padding: 5.5px 13px;
+  }
+
+  /* ==================== Right Main Workspace ==================== */
+  .main-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--canvas);
+  }
+
+  .pane-hd {
+    height: 48px;
+    padding: 0 12px 0 20px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: default;
+  }
+
+  .pane-hd-left {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    min-width: 0;
+  }
+  .pane-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .pane-sub {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .win-ctrls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .wbtn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .wbtn:hover {
+    background: var(--muted);
+    color: var(--ink);
+  }
+  .wbtn.close:hover {
+    background: #EF4444;
+    color: #FFFFFF;
+  }
+
+  /* Views inside right pane */
+  .pane-view {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+  }
+  .pane-view.active {
+    display: flex;
+    animation: fade-up 0.15s ease;
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ==================== TAB 0: OVERVIEW (CLEAN, NO LOG BOX) ==================== */
+  .overview-body {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .seg-role {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: #F1F5F9;
+    border: 1px solid rgba(15, 23, 42, 0.04);
+  }
+  .seg-btn {
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .seg-btn:hover:not(:disabled):not(.active) {
+    color: var(--ink);
+  }
+  .seg-btn.active {
+    background: #FFFFFF;
+    color: var(--blue);
+    box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.08);
+  }
+  .seg-btn:disabled {
+    opacity: 0.72;
+    cursor: not-allowed;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .info-card {
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    transition: border-color 0.15s;
+  }
+
+  .ic-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ic-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .ic-btn {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.14s;
+  }
+  .ic-btn:hover:not(:disabled) {
+    border-color: var(--blue-border);
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .ic-btn.success {
+    background: var(--green-soft);
+    border-color: rgba(16, 185, 129, 0.32);
+    color: var(--green-dark);
+  }
+  .ic-btn.blank-on {
+    background: var(--purple-soft);
+    border-color: rgba(124, 58, 237, 0.28);
+    color: var(--purple);
+  }
+
+  .ip-big {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #1D4ED8;
+    line-height: 1.2;
+  }
+  .ic-meta {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 1px 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .select-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .select-wrap.has-dot .select-ctrl {
+    padding-left: 26px;
+  }
+  .sel-dot {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94A3B8;
+    pointer-events: none;
+  }
+  .sel-dot.online {
+    background: var(--green);
+    box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.22);
+  }
+  .select-ctrl {
+    width: 100%;
+    height: 33px;
+    padding: 0 28px 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .select-ctrl:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-halo);
+  }
+  .select-ctrl:disabled {
+    background: var(--soft);
+    color: var(--ink-3);
+    cursor: default;
+  }
+  .select-wrap.is-locked {
+    opacity: 0.56;
+  }
+  .select-chevron {
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--ink-3);
+  }
+
+  .client-status-box {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12px;
+    color: var(--ink-2);
+    line-height: 1.45;
+  }
+  .client-status-box.svc-on {
+    background: var(--green-soft);
+    border-color: rgba(16, 185, 129, 0.25);
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+
+  /* 3 Feature Action Cards (spacious & crisp without log box clutter) */
+  .section-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-3);
+    margin-bottom: -4px;
+  }
+
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .q-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 15px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .q-card:hover {
+    border-color: var(--blue-border);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.12);
+  }
+  .q-card:active {
+    transform: translateY(0);
+  }
+
+  .q-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .q-ico.blue { background: #DBEAFE; color: #1D4ED8; }
+  .q-ico.purple { background: #F3E8FF; color: #7C3AED; }
+  .q-ico.amber { background: #FFEDD5; color: #EA580C; }
+
+  .q-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .q-desc {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+
+  /* Clean Bottom Drop Zone Strip */
+  .drop-strip {
+    margin-top: auto;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #F8FBFF 0%, #F4F8FF 100%);
+    border: 1px dashed rgba(37, 99, 235, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .drop-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .drop-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .link-log-btn {
+    border: none;
+    background: transparent;
+    color: var(--blue);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border-radius: 7px;
+    transition: background 0.14s;
+  }
+  .link-log-btn:hover {
+    background: var(--blue-soft);
+  }
+
+  /* Client Mode Clean Summary Card */
+  .client-hero {
+    background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    border-radius: 14px;
+    padding: 18px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .client-hero-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: var(--blue);
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .client-hero h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .client-hero p {
+    font-size: 12px;
+    color: var(--ink-2);
+    margin-top: 3px;
+  }
+
+  /* ==================== SETTINGS PANES (TABS 1 / 2 / 3) ==================== */
+  .set-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 20px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .lock-banner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #92400E;
+    font-size: 11.5px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .group-cap {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+    padding: 2px 2px 0;
+  }
+
+  .s-group {
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .s-row {
+    min-height: 42px;
+    padding: 7px 13px;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .s-row:last-child {
+    border-bottom: none;
+  }
+  .s-row:hover {
+    background: #FAFBFD;
+  }
+
+  .s-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5px;
+  }
+  .s-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .s-desc {
+    font-size: 11px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .s-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .text-input {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .text-input::placeholder {
+    font-family: var(--font-ui);
+    color: var(--ink-4);
+    font-size: 12px;
+  }
+  .text-input.mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .text-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-halo);
+  }
+  .text-input:disabled {
+    background: var(--soft);
+    color: var(--ink-3);
+    opacity: 0.62;
+  }
+  .w-xs { width: 64px; text-align: center; }
+  .w-sm { width: 84px; text-align: center; }
+  .w-md { width: 162px; }
+  .w-lg { width: 214px; }
+  .w-xl { width: 282px; }
+
+  .unit-tag {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+
+  /* macOS Toggle Switch */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 38px;
+    height: 22px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+  .slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.16);
+    transition: background 0.18s ease;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 2px;
+    top: 2px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    transition: transform 0.18s cubic-bezier(0.3, 1.2, 0.4, 1);
+  }
+  .switch input:checked + .slider {
+    background: var(--blue);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(16px);
+  }
+  .switch input:disabled + .slider {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    white-space: nowrap;
+    transition: all 0.14s;
+  }
+  .btn-sm:hover:not(:disabled) {
+    background: var(--blue-soft);
+    border-color: var(--blue-border);
+    color: var(--blue);
+  }
+  .btn-sm:disabled {
+    opacity: 0.46;
+    cursor: not-allowed;
+  }
+  .btn-sm.blue {
+    background: var(--blue-soft);
+    border-color: var(--blue-border);
+    color: var(--blue);
+  }
+  .btn-sm.danger {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.26);
+    color: var(--red-dark);
+  }
+  .btn-sm.danger:hover:not(:disabled) {
+    background: var(--red-hover);
+    color: var(--red-dark);
+    border-color: rgba(239, 68, 68, 0.42);
+  }
+
+  .kbd-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: var(--blue-soft);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--blue);
+    background: #FFFFFF;
+    border: 1px solid rgba(37, 99, 235, 0.24);
+    border-radius: 5px;
+    padding: 1px 6px;
+  }
+
+  /* Sticky Settings Save Bar */
+  .set-footer {
+    height: 50px;
+    flex-shrink: 0;
+    padding: 0 20px;
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .badges-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .meta-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--muted);
+    color: var(--ink-3);
+  }
+  .meta-badge.ok {
+    background: var(--green-soft);
+    color: var(--green-dark);
+  }
+  .meta-badge.info {
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .asr-prog-wrap {
+    margin-top: 6px;
+    height: 4px;
+    width: 100%;
+    max-width: 280px;
+    border-radius: 999px;
+    background: var(--muted);
+    overflow: hidden;
+  }
+  .asr-prog-bar {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3B82F6 0%, #2563EB 100%);
+    transition: width 0.25s ease;
+  }
+
+  .foot-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-reset {
+    height: 33px;
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-reset:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .btn-save {
+    height: 33px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+    color: #FFFFFF;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  .btn-save:hover {
+    background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+  }
+
+  /* ==================== TAB 4: DEDICATED LOG VIEWER (IN SETTINGS) ==================== */
+  .logs-body {
+    flex: 1;
+    min-height: 0;
+    padding: 14px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .logs-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .logs-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sec-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .logs-count-lbl {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .logs-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .logs-box {
+    flex: 1;
+    min-height: 0;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--soft);
+    padding: 10px 12px;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .log-line {
+    color: #334155;
+    word-break: break-word;
+    padding: 3px 7px;
+    border-radius: 6px;
+  }
+  .log-line:nth-child(even) {
+    background: rgba(15, 23, 42, 0.02);
+  }
+  .log-line.ok { color: var(--green-dark); }
+  .log-line.err { color: var(--red-dark); background: rgba(239, 68, 68, 0.06); }
+  .log-line.accent { color: #0369A1; }
+  .logs-empty {
+    margin: auto;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    color: var(--ink-4);
+  }
+
+  /* ==================== PHONE WI-FI PANE ==================== */
+  .phone-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 14px 20px 16px;
+    min-height: 0;
+  }
+  .phone-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: var(--canvas);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    flex-shrink: 0;
+  }
+  .phone-tb-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .adb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    white-space: nowrap;
+  }
+  .adb-pill.missing {
+    background: var(--red-soft);
+    color: var(--red-dark);
+  }
+  .phone-tb-summary {
+    font-size: 12px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .phone-tb-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .phone-manual-card {
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: var(--canvas);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex-shrink: 0;
+  }
+  .pm-tabs {
+    display: inline-flex;
+    gap: 4px;
+    background: var(--soft);
+    padding: 3px;
+    border-radius: 9px;
+    align-self: flex-start;
+  }
+  .pm-tab {
+    border: 0;
+    background: transparent;
+    color: var(--ink-3);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .pm-tab.active {
+    background: #FFFFFF;
+    color: var(--blue-hover);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  .pm-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pm-row .inp {
+    flex: 1;
+    height: 31px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .pm-row .inp.code-inp {
+    flex: 0 0 128px;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+  .phone-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+  .phone-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: var(--canvas);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .phone-card:hover {
+    border-color: var(--blue-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .phone-card.is-online {
+    border-color: rgba(16, 185, 129, 0.34);
+    background: linear-gradient(135deg, #FFFFFF 0%, #F4FBF8 100%);
+  }
+  .pc-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1;
+  }
+  .pc-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--purple-soft);
+    color: var(--purple);
+  }
+  .pc-ico.online {
+    background: var(--green-soft);
+    color: var(--green-dark);
+  }
+  .pc-ico.wifi {
+    background: var(--blue-soft);
+    color: var(--blue-hover);
+  }
+  .pc-ico.pair {
+    background: var(--amber-soft);
+    color: var(--amber-dark);
+  }
+  .pc-meta {
+    min-width: 0;
+    flex: 1;
+  }
+  .pc-name-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .pc-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pc-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: var(--muted);
+    color: var(--ink-3);
+  }
+  .pc-tag.green { background: var(--green-soft); color: var(--green-dark); }
+  .pc-tag.blue { background: var(--blue-soft); color: var(--blue-hover); }
+  .pc-tag.amber { background: var(--amber-soft); color: var(--amber-dark); }
+  .pc-sub {
+    margin-top: 2px;
+    font-size: 11.5px;
+    font-family: var(--font-mono);
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pc-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .phone-empty {
+    margin: auto;
+    text-align: center;
+    max-width: 390px;
+    padding: 24px 18px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px dashed var(--border-strong);
+  }
+  .phone-empty h4 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+  .phone-empty p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-3);
+  }
+  .phone-foot-tip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.06);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    font-size: 11.5px;
+    color: var(--ink-2);
+    flex-shrink: 0;
+  }
+
+  /* Custom Fine Light Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.25); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.42); }
+
+  /* Floating Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translate(-50%, 14px);
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.88);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* ==================== MULTI-LAPTOP & REVERSE CONTROL (v0.41.0) ==================== */
+  .status-card[data-level="reverse"] {
+    border-color: rgba(220, 38, 38, 0.42);
+    background: linear-gradient(135deg, #FFF5F5 0%, #FEF2F2 100%);
+    cursor: pointer;
+  }
+  .status-card[data-level="reverse"] .st-row { color: var(--red-dark); }
+  .status-card[data-level="reverse"] .st-dot {
+    background: var(--red);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.24);
+  }
+
+  .overview-body { gap: 10px; padding: 13px 20px 14px; }
+  .seg-btn { height: 34px; }
+
+  .host-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--soft);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .hs-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1;
+  }
+  .hs-ip {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1D4ED8;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .hs-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .hs-stat {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    white-space: nowrap;
+  }
+  .hs-stat.empty {
+    background: var(--muted);
+    color: var(--ink-3);
+  }
+  .hs-chip {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .hs-chip:hover {
+    border-color: var(--blue-border);
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .hs-chip.success {
+    background: var(--green-soft);
+    border-color: rgba(16, 185, 129, 0.34);
+    color: var(--green-dark);
+  }
+
+  .wall-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    min-height: 22px;
+  }
+  .wall-hd-l {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .wall-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .wall-filter {
+    display: inline-flex;
+    gap: 2px;
+    background: var(--muted);
+    padding: 2px;
+    border-radius: 7px;
+  }
+  .wf-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-3);
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .wf-btn.active {
+    background: #FFFFFF;
+    color: var(--blue);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+  .wall-hk-tip {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .dev-wall {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 118px;
+    gap: 10px;
+    align-content: start;
+  }
+
+  .dev-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    min-width: 0;
+  }
+  .dev-card:hover {
+    border-color: var(--blue-border);
+  }
+  .dev-card.is-active {
+    border: 1.5px solid var(--blue);
+    background: linear-gradient(145deg, #FFFFFF 0%, #F4F8FF 100%);
+    box-shadow: 0 4px 14px -5px rgba(37, 99, 235, 0.24);
+  }
+  .dev-card.is-offline {
+    background: var(--soft);
+    border-style: solid;
+    border-color: rgba(15, 23, 42, 0.07);
+    box-shadow: none;
+  }
+  .dev-card.is-reversing {
+    border: 1.5px solid var(--red);
+    background: linear-gradient(145deg, #FFFFFF 0%, #FEF2F2 100%);
+    box-shadow: 0 4px 14px -4px rgba(239, 68, 68, 0.28);
+  }
+  .dev-card.drag-over {
+    border: 1.5px dashed var(--blue) !important;
+    background: var(--blue-soft) !important;
+  }
+
+  .dc-r1 {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .dc-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #94A3B8;
+  }
+  .dc-dot.awake { background: var(--green); box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.22); }
+  .dc-dot.sleep { background: var(--amber); box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.22); }
+  .dc-dot.rev { background: var(--red); box-shadow: 0 0 0 2.5px rgba(239, 68, 68, 0.25); }
+  .dc-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dc-net {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .dc-net.wan {
+    background: var(--purple-soft);
+    color: var(--purple);
+  }
+  .dc-rtt {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-3);
+    flex-shrink: 0;
+  }
+
+  .dc-r2 {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .dc-chip {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--muted);
+    color: var(--ink-2);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dc-chip.mono { font-family: var(--font-mono); }
+  .dc-chip.blue { background: var(--blue-soft); color: var(--blue); }
+  .dc-chip.green { background: var(--green-soft); color: var(--green-dark); }
+  .dc-chip.amber { background: var(--amber-soft); color: var(--amber-dark); }
+  .dc-chip.purple { background: var(--purple-soft); color: var(--purple); }
+  .dc-chip.red { background: var(--red-soft); color: var(--red-dark); font-weight: 700; }
+
+  /* Row 3: 1 semantic primary button (<=96px) + 3 icon pills (30/30/28) = <=202px <= 238px */
+  .dc-r3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .dc-primary {
+    flex: 1;
+    max-width: 96px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--blue-border);
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .dc-primary:hover:not(:disabled) {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #FFFFFF;
+  }
+  .dc-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: var(--border);
+    background: var(--muted);
+    color: var(--ink-3);
+  }
+  .dc-primary.wake {
+    background: var(--amber-soft);
+    border-color: rgba(245, 158, 11, 0.34);
+    color: var(--amber-dark);
+  }
+  .dc-primary.wake:hover:not(:disabled) {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #FFFFFF;
+  }
+  .dc-primary.revoke {
+    max-width: none;
+    width: 100%;
+    background: var(--red);
+    border-color: var(--red-dark);
+    color: #FFFFFF;
+  }
+  .dc-primary.revoke:hover {
+    background: var(--red-dark);
+  }
+
+  .dc-ico {
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink-2);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.14s ease;
+  }
+  .dc-ico.more { width: 28px; }
+  .dc-ico:hover:not(:disabled) {
+    border-color: var(--blue-border);
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+  .dc-ico:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+  .dc-ico.is-on-purple {
+    background: var(--purple-soft);
+    border-color: rgba(124, 58, 237, 0.32);
+    color: var(--purple);
+  }
+  .dc-ico.is-on-green {
+    background: var(--green-soft);
+    border-color: rgba(16, 185, 129, 0.36);
+    color: var(--green-dark);
+  }
+  .dc-ico.danger:hover:not(:disabled) {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.34);
+    color: var(--red-dark);
+  }
+
+  .dev-guide-card {
+    border: 1.5px dashed rgba(37, 99, 235, 0.24);
+    border-radius: 12px;
+    background: linear-gradient(145deg, #FAFCFF 0%, #F4F8FF 100%);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    color: var(--ink-3);
+  }
+  .dev-guide-card h4 {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .dev-guide-card p {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .drop-strip {
+    padding: 7px 12px;
+    min-height: 44px;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+  .drop-strip.drag-over {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  .drop-target-sel {
+    height: 26px;
+    max-width: 142px;
+    padding: 0 22px 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+  .drop-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* ==================== CLIENT 4-STATE REVERSE CONTROL CARD ==================== */
+  .rev-client-card {
+    flex: 1;
+    min-height: 0;
+    background: linear-gradient(145deg, #FFFFFF 0%, #F7FAFF 100%);
+    border: 1px solid rgba(37, 99, 235, 0.16);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .rev-client-card.is-pending {
+    background: linear-gradient(145deg, #FFFDF7 0%, #FFFBEB 100%);
+    border-color: rgba(245, 158, 11, 0.36);
+  }
+  .rev-client-card.is-active {
+    background: linear-gradient(145deg, #F5F7FF 0%, #EEF2FF 100%);
+    border-color: rgba(79, 70, 229, 0.42);
+  }
+  .rc-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.30);
+    color: #92400E;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .rc-banner.err {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.28);
+    color: var(--red-dark);
+  }
+  .rc-banner-close {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .rc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rc-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .rc-sub {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+  .rc-mode-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #EFF3F8;
+    padding: 3px;
+    border-radius: 10px;
+  }
+  .rc-mode-btn {
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.14s ease;
+  }
+  .rc-mode-btn.active {
+    background: #FFFFFF;
+    color: var(--blue);
+    box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.10);
+  }
+  .rc-mode-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .rc-hint {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    line-height: 1.45;
+  }
+  .rc-cta-row {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-rev-primary {
+    flex: 1;
+    height: 36px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+    color: #FFFFFF;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.36);
+    transition: all 0.15s ease;
+  }
+  .btn-rev-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+  }
+  .btn-rev-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .btn-rev-danger {
+    flex: 1;
+    height: 36px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+    color: #FFFFFF;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -2px rgba(239, 68, 68, 0.36);
+  }
+  .btn-rev-danger:hover { background: #B91C1C; }
+  .rc-prog-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.22);
+    overflow: hidden;
+  }
+  .rc-prog-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 999px;
+    transition: width 0.25s linear;
+  }
+
+  /* ==================== VISUAL SCREEN TOPOLOGY STAGE ==================== */
+  .topo-wrap {
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .topo-stage {
+    width: 100%;
+    height: 212px;
+    border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background-color: #F8FAFC;
+    background-image: radial-gradient(rgba(100, 116, 139, 0.20) 1px, transparent 1px);
+    background-size: 14px 14px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 142px 1fr;
+    grid-template-rows: 46px 1fr 46px;
+    gap: 6px;
+  }
+  .topo-slot {
+    border-radius: 8px;
+    border: 1px dashed rgba(100, 116, 139, 0.32);
+    background: rgba(255, 255, 255, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 3px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .topo-slot.vertical { flex-direction: column; }
+  .topo-slot.top { grid-column: 2; grid-row: 1; }
+  .topo-slot.left { grid-column: 1; grid-row: 2; }
+  .topo-slot.right { grid-column: 3; grid-row: 2; }
+  .topo-slot.bottom { grid-column: 2; grid-row: 3; }
+  .topo-slot.has-devs {
+    border-style: solid;
+    border-color: rgba(37, 99, 235, 0.24);
+    background: rgba(239, 246, 255, 0.55);
+  }
+  .topo-empty-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-4);
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .topo-empty-btn:hover { color: var(--blue); }
+  .topo-host {
+    grid-column: 2;
+    grid-row: 2;
+    border-radius: 10px;
+    border: 1.5px solid var(--blue);
+    background: #FFFFFF;
+    box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    text-align: center;
+    padding: 6px;
+  }
+  .topo-host strong { font-size: 12px; color: var(--ink); }
+  .topo-host span { font-size: 10px; color: var(--blue); font-weight: 600; }
+
+  .topo-node {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid rgba(37, 99, 235, 0.30);
+    background: #FFFFFF;
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .topo-node:hover { border-color: var(--blue); background: var(--blue-soft); }
+  .topo-node.selected {
+    background: var(--blue);
+    border-color: var(--blue-hover);
+    color: #FFFFFF;
+  }
+  .topo-node-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topo-node-hk {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--blue);
+    flex-shrink: 0;
+  }
+  .topo-node.selected .topo-node-hk {
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+
+  .topo-tray {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .topo-chip {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .topo-chip.selected {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+
+  .topo-editor {
+    min-height: 44px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: #FFFFFF;
+    border: 1px solid var(--blue-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .te-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    min-width: 0;
+    max-width: 122px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .te-ctrls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .te-sel {
+    height: 27px;
+    padding: 0 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 600;
+    outline: none;
+  }
+
+  /* ==================== REVERSE POLICY & TRUSTED LIST ==================== */
+  .pol-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--muted);
+    border: 1px solid rgba(15, 23, 42, 0.05);
+    gap: 2px;
+  }
+  .pol-opt {
+    height: 26px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pol-opt.active {
+    background: #FFFFFF;
+    color: var(--blue);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+  }
+  .trust-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 13px;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--divider);
+  }
+  .trust-row:last-child { border-bottom: none; }
+
+  /* ==================== DESKTOP APPROVAL MODAL (440px) ==================== */
+  .rev-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(15, 23, 42, 0.44);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .rev-modal {
+    width: 440px;
+    max-width: 100%;
+    background: #FFFFFF;
+    border-radius: 16px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.34);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .rm-prog { height: 3px; background: var(--muted); width: 100%; }
+  .rm-prog-bar { height: 100%; background: var(--blue); transition: width 0.25s linear; }
+  .rm-body {
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .rm-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rm-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .rm-timer {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: var(--amber-dark);
+  }
+  .rm-wan-warn {
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: #FFF7ED;
+    border: 1px solid rgba(234, 88, 12, 0.34);
+    color: #C2410C;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .rm-card {
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .rm-kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rm-k { color: var(--ink-3); }
+  .rm-v { font-weight: 600; color: var(--ink); text-align: right; }
+  .rm-check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+    padding: 4px 2px;
+  }
+  .rm-timed-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .rm-foot {
+    padding: 11px 18px 14px;
+    border-top: 1px solid var(--divider);
+    background: var(--soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rm-foot-r { display: flex; align-items: center; gap: 6px; }
+  .btn-approve {
+    height: 31px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: none;
+    background: var(--blue);
+    color: #FFFFFF;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-approve:hover { background: var(--blue-hover); }
+  .btn-trust-ok {
+    height: 31px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(16, 185, 129, 0.36);
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-trust-ok:hover { background: rgba(16, 185, 129, 0.20); }
+
+  /* ==================== DEVICE CARD MORE POPOVER ==================== */
+  .dev-more-pop {
+    position: fixed;
+    z-index: 850;
+    width: 236px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: 0 16px 36px -8px rgba(15, 23, 42, 0.24);
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dmp-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dmp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .dmp-field label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .dmp-row { display: flex; gap: 5px; align-items: center; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="workspace">
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside class="sidebar">
+    <div class="sb-top">
+      <div class="sb-brand" id="dragBrand">
+        <div class="sb-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="12" height="9" rx="2"></rect>
+            <path d="M8 13v4"></path>
+            <path d="M5 17h6"></path>
+            <rect x="14" y="10" width="8" height="7" rx="1.6" fill="rgba(255,255,255,0.22)"></rect>
+            <path d="M12.5 20h10"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="sb-brand-name">RustKVM</div>
+          <div class="sb-brand-ver" id="verLabel">v0.40.18</div>
+        </div>
+      </div>
+
+      <nav class="nav-group" role="tablist">
+        <div class="nav-cap" data-i18n="nav_workspace">工作台</div>
+        <button class="nav-item active" data-nav="overview" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span data-i18n="nav_overview">设备总览</span>
+        </button>
+        <button class="nav-item" data-nav="phone" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span data-i18n="nav_phone">手机无线控</span>
+          <span class="nav-count hidden" id="navPhoneCount">0</span>
+        </button>
+
+        <div class="nav-cap" data-i18n="nav_settings">参数设置</div>
+        <button class="nav-item" data-nav="screen" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="14" rx="2"></rect>
+            <line x1="12" y1="4" x2="12" y2="18"></line>
+          </svg>
+          <span data-i18n="nav_screen">跨屏与输入</span>
+        </button>
+        <button class="nav-item" data-nav="security" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span data-i18n="nav_security">密钥与远控</span>
+        </button>
+        <button class="nav-item" data-nav="system" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span data-i18n="nav_system">启动与系统</span>
+        </button>
+        <button class="nav-item" data-nav="logs" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+          <span data-i18n="nav_logs">运行日志</span>
+          <span class="nav-count" id="navLogCount">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sb-foot">
+      <div class="status-card" id="statusCard" data-level="idle">
+        <div class="st-row">
+          <span class="st-dot"></span>
+          <span class="st-text" id="statusText">待机</span>
+        </div>
+        <div class="st-sub" id="statusSub">等待启动</div>
+      </div>
+
+      <button class="btn-sb-cta" id="btnStartStop" type="button">
+        <span id="startStopIcon"></span>
+        <span id="startStopLabel" data-i18n="start_service">启动服务</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== RIGHT MAIN PANE ==================== -->
+  <main class="main-pane">
+    <header class="pane-hd" id="dragHeader">
+      <div class="pane-hd-left">
+        <h1 class="pane-title" id="paneTitle">设备总览</h1>
+        <span class="pane-sub" id="paneSub">实时多机互联与一键远控</span>
+      </div>
+      <div class="win-ctrls">
+        <button class="wbtn" id="btnMin" type="button" title="最小化">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <button class="wbtn close" id="btnClose" type="button" title="关闭">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========== PANE 1: OVERVIEW (MULTI-LAPTOP WORKSPACE & CLIENT REVERSE CARD) ========== -->
+    <section class="pane-view active" id="view-overview">
+      <div class="overview-body">
+        <div class="seg-role">
+          <button class="seg-btn active" id="btnRoleServer" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span data-i18n="role_server">主控端 · 台式机</span>
+          </button>
+          <button class="seg-btn" id="btnRoleClient" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9"></path>
+              <path d="M2 16h20l-1.5 3h-17z"></path>
+            </svg>
+            <span data-i18n="role_client">被控端 · 笔记本</span>
+          </button>
+        </div>
+
+        <!-- Host Compact Connection & Quick-Jump Strip (46px) -->
+        <div class="host-strip" id="hostStrip">
+          <div class="hs-left">
+            <span class="hs-ip selectable" id="ipPrimaryHost">—</span>
+            <span class="meta-pill" id="portChipHost">:24810</span>
+            <button class="hs-chip" id="btnCopyIpHost" type="button" data-i18n="copy_ip">复制 IP</button>
+          </div>
+          <div class="hs-right">
+            <span class="hs-stat empty" id="hostOnlineStat">在线 0</span>
+            <button class="hs-chip" id="btnQuickPhone" type="button" data-i18n="phone_link">手机无线控</button>
+            <button class="hs-chip" id="btnQuickTopo" type="button" data-i18n="topo_short">拓扑编排</button>
+          </div>
+        </div>
+
+        <!-- Host Multi-Laptop Wall Header + 2-Column Matrix -->
+        <div class="wall-hd" id="wallHd">
+          <div class="wall-hd-l">
+            <span class="wall-title" data-i18n="managed_laptops">已纳管笔记本</span>
+            <div class="wall-filter hidden" id="wallFilter">
+              <button class="wf-btn active" data-wf="all" type="button" data-i18n="flt_all">全部</button>
+              <button class="wf-btn" data-wf="online" type="button" data-i18n="flt_online">在线</button>
+              <button class="wf-btn" data-wf="offline" type="button" data-i18n="flt_offline">离线</button>
+            </div>
+          </div>
+          <span class="wall-hk-tip" id="wallHkTip">Ctrl+Alt+1..9 瞬切</span>
+        </div>
+        <div class="dev-wall" id="devWall"></div>
+
+        <!-- Client Mode Top Info Grid -->
+        <div class="info-grid hidden" id="clientInfoGrid">
+          <div class="info-card">
+            <div class="ic-top">
+              <span class="ic-label">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                </svg>
+                <span data-i18n="local_ip">本机局域网 IP</span>
+              </span>
+              <button class="ic-btn" id="btnCopyIp" type="button">
+                <span id="copyIpLabel" data-i18n="copy_ip">复制 IP</span>
+              </button>
+            </div>
+            <div class="ip-big selectable" id="ipPrimary">—</div>
+            <div class="ic-meta">
+              <span class="meta-pill" id="portChip">:24810</span>
+              <span id="ipExtra">AES-256-GCM 端到端加密</span>
+            </div>
+          </div>
+
+          <div class="info-card" id="cardClientStatus">
+            <div class="ic-top">
+              <span class="ic-label" data-i18n="client_mode_lbl">被控守护状态</span>
+            </div>
+            <div class="client-status-box" id="clientStatusBox">
+              自动发现局域网主控端，或在左侧「跨屏与输入」填写公网域名
+            </div>
+          </div>
+        </div>
+
+        <!-- Client 4-State Reverse Control Card -->
+        <div class="rev-client-card hidden" id="revClientCard">
+          <div class="rc-banner hidden" id="revClientBanner">
+            <span id="revClientBannerTxt"></span>
+            <button class="rc-banner-close" id="btnCloseRevBanner" type="button" title="关闭">×</button>
+          </div>
+
+          <div class="rc-head">
+            <div>
+              <div class="rc-title" id="rcTitle" data-i18n="rc_card_title">申请反向控制台式机</div>
+              <div class="rc-sub" id="rcHostSub">等待连接主控端台式机…</div>
+            </div>
+            <span class="dc-chip green hidden" id="rcTrustBadge" data-i18n="rc_trusted_badge">🛡 免确认信任</span>
+          </div>
+
+          <!-- Idle Controls -->
+          <div id="rcIdlePane" style="display:flex;flex-direction:column;gap:9px;flex:1">
+            <div class="rc-mode-seg">
+              <button class="rc-mode-btn active" id="btnRcModeInput" type="button" data-i18n="rc_mode_input">🖱️ 仅键鼠跨屏</button>
+              <button class="rc-mode-btn" id="btnRcModeScreen" type="button" data-i18n="rc_mode_screen">🖥️ 键鼠 + 台式机桌面</button>
+            </div>
+            <div class="rc-hint" id="rcModeHint">用笔记本键盘鼠标无缝反向操控同桌台式机，零视频带宽占用。</div>
+            <div class="rc-cta-row">
+              <button class="btn-rev-primary" id="btnRevRequest" type="button" data-i18n="rc_btn_req">申请反向控制台式机</button>
+            </div>
+          </div>
+
+          <!-- Pending Controls -->
+          <div class="hidden" id="rcPendingPane" style="display:flex;flex-direction:column;gap:10px;flex:1">
+            <div class="rc-hint" id="rcPendingTxt" style="font-weight:600;color:#92400E">等待台式机批准… 剩余 30s</div>
+            <div class="rc-prog-track"><div class="rc-prog-fill" id="rcPendingBar" style="width:100%"></div></div>
+            <div class="rc-cta-row">
+              <button class="btn-sm" id="btnRevCancel" type="button" style="width:100%;justify-content:center;height:34px" data-i18n="rc_btn_cancel">取消申请</button>
+            </div>
+          </div>
+
+          <!-- Active Controls -->
+          <div class="hidden" id="rcActivePane" style="display:flex;flex-direction:column;gap:9px;flex:1">
+            <div class="rc-hint" id="rcActiveTxt" style="font-weight:600;color:#312E81"></div>
+            <div class="rc-banner hidden" id="rcUipiWarn"></div>
+            <div class="rc-cta-row">
+              <button class="btn-sm blue" id="btnRevFocus" type="button" style="height:36px;padding:0 12px" data-i18n="rc_btn_focus">聚焦台式机窗口</button>
+              <button class="btn-rev-danger" id="btnRevReturn" type="button" data-i18n="rc_btn_return">⏏ 主动归还控制权</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Targeted File Drop Strip + Quick Jump to Logs -->
+        <div class="drop-strip" id="dropStrip">
+          <div class="drop-left" style="min-width:0;flex:1">
+            <div class="drop-ico" id="dropStripIco" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <span id="dropStripText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-i18n="drop_strip_host_short">拖入文件发往</span>
+            <select class="drop-target-sel" id="selDropTarget"></select>
+          </div>
+          <div class="drop-actions">
+            <button class="btn-sm" id="btnPickFiles" type="button" style="height:26px;padding:0 9px;font-size:11.5px" data-i18n="pick_files">选择文件</button>
+            <button class="link-log-btn" id="btnJumpLogs" type="button">
+              <span data-i18n="view_logs_link">日志</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== PANE 1.5: WI-FI PHONE DIRECT CONTROL ========== -->
+    <section class="pane-view" id="view-phone">
+      <div class="phone-body">
+        <div class="phone-toolbar">
+          <div class="phone-tb-left">
+            <span class="adb-pill" id="phoneAdbPill">ADB 就绪</span>
+            <span class="phone-tb-summary" id="phoneScanSummary">点击扫描发现局域网 Wi-Fi 手机</span>
+          </div>
+          <div class="phone-tb-actions">
+            <button class="btn-sm blue" id="btnScanPhones" type="button" data-i18n="phone_scan_btn">扫描 Wi-Fi 手机</button>
+            <button class="btn-sm" id="btnToggleManualPhone" type="button" data-i18n="phone_manual_btn">手动连接 / 配对</button>
+          </div>
+        </div>
+
+        <div class="phone-manual-card hidden" id="phoneManualCard">
+          <div class="pm-tabs">
+            <button class="pm-tab active" id="pmTabConnect" type="button" data-i18n="phone_tab_connect">Wi-Fi 直连 (IP:端口)</button>
+            <button class="pm-tab" id="pmTabPair" type="button" data-i18n="phone_tab_pair">首次无线配对 (6位配对码)</button>
+          </div>
+          <div class="pm-row" id="pmConnectRow">
+            <input class="inp" id="inpPhoneEp" type="text" placeholder="192.168.1.100 或 192.168.1.100:34727" />
+            <button class="btn-sm blue" id="btnManualConnect" type="button" data-i18n="phone_connect_go">连接并操控</button>
+          </div>
+          <div class="pm-row hidden" id="pmPairRow">
+            <input class="inp" id="inpPairEp" type="text" placeholder="配对地址 192.168.1.100:37821" />
+            <input class="inp code-inp" id="inpPairCode" type="text" maxlength="6" placeholder="6位配对码" />
+            <button class="btn-sm blue" id="btnManualPair" type="button" data-i18n="phone_pair_go">配对并连接</button>
+          </div>
+        </div>
+
+        <div class="phone-list" id="phoneList"></div>
+
+        <div class="phone-foot-tip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--blue)">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          <span data-i18n="phone_zero_a11y_tip">免装手机 App、免开无障碍辅助 — 手机同一 Wi-Fi 开启「无线调试」即可扫描直控</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== PANE 2: SCREEN & INPUT ========== -->
+    <section class="pane-view" id="view-screen">
+      <div class="set-body">
+        <div class="lock-banner hidden" data-lock-banner>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span data-i18n="lock_notice">服务运行中：核心网络与传输参数已锁定，停止服务后即可修改</span>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_topo">可视化屏幕拓扑编排（热生效 · 主控端）</div>
+        <div class="topo-wrap" id="topoWrap">
+          <div class="topo-stage" id="topoStage">
+            <div class="topo-slot top" id="topoSlotTop" data-edge="top"></div>
+            <div class="topo-slot left vertical" id="topoSlotLeft" data-edge="left"></div>
+            <div class="topo-host">
+              <strong data-i18n="topo_host_name">本机 · 台式机</strong>
+              <span data-i18n="topo_host_sub">四边可分别绑定 0–4 台</span>
+            </div>
+            <div class="topo-slot right vertical" id="topoSlotRight" data-edge="right"></div>
+            <div class="topo-slot bottom" id="topoSlotBottom" data-edge="bottom"></div>
+          </div>
+          <div class="topo-tray" id="topoTray"></div>
+          <div class="topo-editor hidden" id="topoEditor">
+            <span class="te-name" id="teDevName"></span>
+            <div class="te-ctrls">
+              <select class="te-sel" id="teEdge"></select>
+              <select class="te-sel hidden" id="teOrder"></select>
+              <select class="te-sel" id="teHotkey"></select>
+            </div>
+          </div>
+          <select class="hidden" id="cfgEdge"></select>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_edge">边界切换（主控端）</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="edge_barrier">边缘防误触阈值</div>
+              <div class="s-desc" data-i18n="edge_barrier_desc">鼠标顶住边缘额外推动的像素阻力（0–60 px）</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-xs" id="cfgBarrier" type="text" value="3" />
+              <span class="unit-tag">px</span>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="primary_only">仅限主显示器边缘触发</div>
+              <div class="s-desc" data-i18n="primary_only_desc">多屏台式机仅在主屏边界切换，避免副屏误穿</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch">
+                <input type="checkbox" id="cfgPrimaryOnly" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_input">输入控制与设备标识</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="host_ip">主控端 IP / 公网域名</div>
+              <div class="s-desc" data-i18n="host_ip_desc">被控端留空自动局域网发现，跨网可填公网域名</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-lg" id="cfgServerIp" type="text" />
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="mouse_speed">鼠标灵敏度与相对模式</div>
+              <div class="s-desc" data-i18n="mouse_speed_desc">被控端指针倍率（0.2–5.0）及 3D 游戏相对指针</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-xs" id="cfgSpeed" type="text" value="1.0" />
+              <span class="unit-tag">×</span>
+              <span style="width:4px"></span>
+              <span class="unit-tag" data-i18n="relative_short">相对模式</span>
+              <label class="switch">
+                <input type="checkbox" id="cfgRelative" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="device_name">本机显示名称</div>
+              <div class="s-desc" data-i18n="device_name_desc">留空默认使用计算机名，多台设备接入时便于区分</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input w-lg" id="cfgDeviceName" type="text" />
+            </div>
+          </div>
+        </div>
+
+        <div class="kbd-strip">
+          <span data-i18n="hotkey_label">紧急收回 / 多机瞬切快捷键</span>
+          <span style="display:inline-flex;align-items:center;gap:5px">
+            <kbd>ScrollLock</kbd>
+            <span style="color:var(--ink-4)">/</span>
+            <kbd>Ctrl+Alt+Q</kbd>
+            <span style="color:var(--ink-4)">·</span>
+            <kbd>Ctrl+Alt+1..9</kbd>
+          </span>
+        </div>
+      </div>
+
+      <footer class="set-footer">
+        <div class="badges-row">
+          <span class="meta-badge" data-badge-admin>标准权限</span>
+          <span class="meta-badge" data-badge-svc>未装服务</span>
+        </div>
+        <div class="foot-btns">
+          <button class="btn-reset" data-reset-form type="button" data-i18n="reset">还原</button>
+          <button class="btn-save" data-save-btn type="button">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span data-i18n="save_settings">保存设置</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ========== PANE 3: SECURITY & REMOTE ========== -->
+    <section class="pane-view" id="view-security">
+      <div class="set-body">
+        <div class="lock-banner hidden" data-lock-banner>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span data-i18n="lock_notice">服务运行中：核心网络与传输参数已锁定，停止服务后即可修改</span>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_security">配对安全与端口</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="secret_lbl">配对密钥（两端保持一致）</div>
+              <div class="s-desc" data-i18n="secret_desc">AES-256-GCM 双向认证与端到端加密</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-md" id="cfgSecret" type="password" />
+              <button class="btn-sm" id="btnToggleSecret" type="button" style="padding:0 8px" title="显示/隐藏">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+              <button class="btn-sm blue" id="btnGenSecret" type="button" data-i18n="gen_secret">生成强密钥</button>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="port_lbl">KVM 通讯端口</div>
+              <div class="s-desc" data-i18n="port_desc">TCP 控制与 UDP 极速鼠标共享端口（默认 24810）</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-sm" id="cfgPort" type="text" value="24810" />
+            </div>
+          </div>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_remote">远程桌面画质与远程唤醒</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="quality_lbl">默认远程桌面画质</div>
+              <div class="s-desc" data-i18n="quality_desc">切换后立即生效，4K 原画质适合局域网高速直连</div>
+            </div>
+            <div class="s-ctrl">
+              <div class="select-wrap" id="wrapQuality" style="width: 214px;">
+                <select class="select-ctrl" id="cfgQuality" style="height:30px;font-weight:500"></select>
+                <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="wake_mac_lbl">笔记本唤醒 MAC (WoL)</div>
+              <div class="s-desc" data-i18n="wake_mac_desc">首次连接自动学习，支持逗号分隔多张网卡</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-xl" id="cfgWakeMac" type="text" />
+            </div>
+          </div>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_mobile">手机公网远控门户 (HTTPS)</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="mobile_enable">开启手机浏览器远控服务</div>
+              <div class="s-desc" data-i18n="mobile_enable_desc">手机访问 HTTPS 链接即可操控台式机与笔记本</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-xs" id="cfgMobilePort" type="text" value="24812" />
+              <button class="btn-sm" id="btnCopyMobileUrl" type="button" data-i18n="copy_phone_url">复制链接</button>
+              <label class="switch">
+                <input type="checkbox" id="cfgMobileEnabled" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="wan_host_lbl">公网域名 / DDNS 地址</div>
+              <div class="s-desc" data-i18n="wan_host_desc">用于生成手机公网访问链接与 TLS 证书 SAN</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-xl" id="cfgWanHost" type="text" placeholder="example.duckdns.org" />
+            </div>
+          </div>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_voice">手机远控语音识别</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="voice_mode_lbl">语音识别引擎</div>
+              <div class="s-desc" data-i18n="voice_mode_desc">可选手机自带语音（零电脑体积）或电脑离线 AI，手机端也可随时切换</div>
+            </div>
+            <div class="s-ctrl">
+              <div class="select-wrap" id="wrapVoiceMode" style="width: 226px;">
+                <select class="select-ctrl" id="cfgVoiceMode" style="height:30px;font-weight:500"></select>
+                <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="asr_pack_lbl">电脑离线语音包 (SenseVoice)</div>
+              <div class="s-desc" id="asrPackDesc">未安装 · 主程序保持 2.2 MB 极简体积，需要时按需下载</div>
+              <div class="asr-prog-wrap hidden" id="asrProgWrap">
+                <div class="asr-prog-bar" id="asrProgBar" style="width:0%"></div>
+              </div>
+            </div>
+            <div class="s-ctrl">
+              <span class="meta-badge" id="asrStatusPill">未安装</span>
+              <button class="btn-sm blue" id="btnAsrAction" type="button" data-i18n="asr_btn_download">按需下载</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_reverse">笔记本反向控制策略（热生效）</div>
+        <div class="s-group" id="revPolicyGroup">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="rev_policy_lbl">反向控制接管策略</div>
+              <div class="s-desc" data-i18n="rev_policy_desc">允许已配对笔记本申请反向控制台式机（无需停止服务）</div>
+            </div>
+            <div class="s-ctrl">
+              <div class="pol-seg" id="segRevPolicy">
+                <button class="pol-opt" data-pol="disabled" type="button" data-i18n="pol_disabled">关闭</button>
+                <button class="pol-opt active" data-pol="ask_always" type="button" data-i18n="pol_ask">每次询问</button>
+                <button class="pol-opt" data-pol="trusted_auto" type="button" data-i18n="pol_trust">信任免确认</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="rev_wan_lbl">允许公网 (WAN) 笔记本申请反控</div>
+              <div class="s-desc" id="revWanDesc" data-i18n="rev_wan_desc">默认关闭；开启后请务必更换强配对密钥</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgRevAllowWan" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="rev_lock_lbl">锁屏 / 无人值守时允许信任设备接入</div>
+              <div class="s-desc" id="revLockDesc" data-i18n="rev_lock_desc">需策略设为「信任免确认」并安装 UAC 系统服务</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgRevLockscreen" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="rev_shake_lbl">物理鼠标大幅摇动紧急收回</div>
+              <div class="s-desc" data-i18n="rev_shake_desc">快速左右摇动台式机鼠标 0.6s 内立即强制收回控制权</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgRevShake" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="rev_timeout_lbl">审批等待超时</div>
+              <div class="s-desc" data-i18n="rev_timeout_desc">台式机未响应时自动拒绝的秒数（10–120 秒）</div>
+            </div>
+            <div class="s-ctrl">
+              <input class="text-input mono w-xs" id="cfgRevTimeout" type="text" value="30" />
+              <span class="unit-tag" data-i18n="unit_sec">秒</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-cap hidden" id="trustedListCap" data-i18n="grp_trusted_devs">已信任免确认设备</div>
+        <div class="s-group hidden" id="trustedListGroup"></div>
+      </div>
+
+      <footer class="set-footer">
+        <div class="badges-row">
+          <span class="meta-badge" data-badge-admin>标准权限</span>
+          <span class="meta-badge" data-badge-svc>未装服务</span>
+        </div>
+        <div class="foot-btns">
+          <button class="btn-reset" data-reset-form type="button" data-i18n="reset">还原</button>
+          <button class="btn-save" data-save-btn type="button">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span data-i18n="save_settings">保存设置</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ========== PANE 4: STARTUP & SYSTEM ========== -->
+    <section class="pane-view" id="view-system">
+      <div class="set-body">
+        <div class="lock-banner hidden" data-lock-banner>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span data-i18n="lock_notice">服务运行中：核心网络与传输参数已锁定，停止服务后即可修改</span>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_prefs">传输通道与运行偏好</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="clip_sync">剪贴板与文件跨屏同步</div>
+              <div class="s-desc" data-i18n="clip_sync_desc">文字、截图、文件复制粘贴双向自动同步</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgClipboard" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="udp_fast">UDP 极速低延迟鼠标通道</div>
+              <div class="s-desc" data-i18n="udp_fast_desc">高刷鼠标零抖动转发，局域网毫秒级跟手</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgUdp" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="min_tray">关闭或最小化时收至托盘</div>
+              <div class="s-desc" data-i18n="min_tray_desc">后台安静驻留运行，不占任务栏空间</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgTray" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="auto_start">打开软件后自动启动服务</div>
+              <div class="s-desc" data-i18n="auto_start_desc">无需手动点启动，开箱即连</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgAutoStart" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="boot_start">Windows 开机零延迟静默自启</div>
+              <div class="s-desc" data-i18n="boot_start_desc">通过计划任务实现登录瞬间拉起（立即生效）</div>
+            </div>
+            <div class="s-ctrl">
+              <label class="switch"><input type="checkbox" id="cfgBootStart" /><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-cap" data-i18n="grp_sys">系统权限、服务与防火墙</div>
+        <div class="s-group">
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="lang_row">界面语言</div>
+              <div class="s-desc" data-i18n="lang_row_desc">实时切换控制台显示语言（不断开当前连接）</div>
+            </div>
+            <div class="s-ctrl">
+              <div class="lang-seg" role="group">
+                <button class="lang-opt active" id="btnLangZh" type="button">简体中文</button>
+                <button class="lang-opt" id="btnLangEn" type="button">English</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="admin_row">管理员权限与 UAC 系统服务</div>
+              <div class="s-desc" data-i18n="admin_row_desc">安装 LocalSystem 服务后可直接控制锁屏与 UAC 弹窗</div>
+            </div>
+            <div class="s-ctrl">
+              <button class="btn-sm" id="btnAdmin" type="button" data-i18n="run_admin">管理员重启</button>
+              <button class="btn-sm blue" id="btnService" type="button" data-i18n="install_service">安装系统服务</button>
+            </div>
+          </div>
+
+          <div class="s-row">
+            <div class="s-info">
+              <div class="s-title" data-i18n="fw_row">Windows 防火墙放行规则</div>
+              <div class="s-desc" data-i18n="fw_row_desc">一键添加 RustKVM 入站 TCP / UDP 放行规则</div>
+            </div>
+            <div class="s-ctrl">
+              <button class="btn-sm" id="btnFirewall" type="button" data-i18n="allow_firewall">一键放行防火墙</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="set-footer">
+        <div class="badges-row">
+          <span class="meta-badge" data-badge-admin>标准权限</span>
+          <span class="meta-badge" data-badge-svc>未装服务</span>
+        </div>
+        <div class="foot-btns">
+          <button class="btn-reset" data-reset-form type="button" data-i18n="reset">还原</button>
+          <button class="btn-save" data-save-btn type="button">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span data-i18n="save_settings">保存设置</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ========== PANE 5: DEDICATED ACTIVITY LOGS (INSIDE SETTINGS) ========== -->
+    <section class="pane-view" id="view-logs">
+      <div class="logs-body">
+        <div class="logs-toolbar">
+          <div class="logs-meta">
+            <span class="sec-chip">
+              <svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+              AES-256-GCM
+            </span>
+            <span class="logs-count-lbl" id="logsCountLbl">共 0 条记录</span>
+          </div>
+          <div class="logs-actions">
+            <button class="btn-sm" id="btnCopyLogs" type="button">
+              <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n="copy_logs">复制全部</span>
+            </button>
+            <button class="btn-sm" id="btnClearLog" type="button" data-i18n="clear_logs">清空日志</button>
+          </div>
+        </div>
+        <div class="logs-box selectable" id="logList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Desktop Reverse Control Approval Modal (440px, safe default focus on Reject) -->
+  <div class="rev-modal-backdrop hidden" id="revModalBackdrop" role="dialog" aria-modal="true">
+    <div class="rev-modal">
+      <div class="rm-prog"><div class="rm-prog-bar" id="rmProgBar" style="width:100%"></div></div>
+      <div class="rm-body">
+        <div class="rm-hd">
+          <span class="rm-title" data-i18n="rm_title">收到反向控制申请</span>
+          <span class="rm-timer" id="rmTimer">剩余 30s</span>
+        </div>
+        <div class="rm-wan-warn hidden" id="rmWanWarn" data-i18n="rm_wan_warn">⚠ 公网远程申请：请确认设备归属与周围环境安全</div>
+        <div class="rm-card">
+          <div class="rm-kv"><span class="rm-k" data-i18n="rm_k_dev">申请设备</span><span class="rm-v" id="rmDevName">-</span></div>
+          <div class="rm-kv"><span class="rm-k" data-i18n="rm_k_src">来源地址</span><span class="rm-v mono" id="rmDevPeer">-</span></div>
+          <div class="rm-kv"><span class="rm-k" data-i18n="rm_k_mode">请求权限</span><span class="rm-v" id="rmDevMode">-</span></div>
+        </div>
+        <label class="rm-check hidden" id="rmAllowScreenWrap">
+          <input type="checkbox" id="chkRmAllowScreen" checked />
+          <span data-i18n="rm_allow_screen">允许查看台式机桌面与声音（取消勾选则降级为仅键鼠）</span>
+        </label>
+        <div class="rm-timed-row hidden" id="rmTimedRow">
+          <button class="btn-sm blue" data-timed="15" type="button">15 min</button>
+          <button class="btn-sm blue" data-timed="30" type="button">30 min</button>
+          <button class="btn-sm blue" data-timed="60" type="button">60 min</button>
+        </div>
+      </div>
+      <div class="rm-foot">
+        <button class="btn-sm danger" id="btnRevReject" type="button" data-i18n="rm_reject">拒绝</button>
+        <div class="rm-foot-r">
+          <button class="btn-approve" id="btnRevOnce" type="button" data-i18n="rm_once">仅本次</button>
+          <button class="btn-sm" id="btnRevTimed" type="button" data-i18n="rm_timed">限时 ▾</button>
+          <button class="btn-trust-ok" id="btnRevTrust" type="button" data-i18n="rm_trust">批准并信任</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact Device Card More Popover (Alias / Per-Device Quality & Audio / Topology) -->
+  <div class="dev-more-pop hidden" id="devMorePop">
+    <div class="dmp-title" id="dmpTitle">Device</div>
+    <div class="dmp-field">
+      <label data-i18n="dmp_alias">自定义别名</label>
+      <div class="dmp-row">
+        <input class="text-input" id="dmpAlias" type="text" style="flex:1;height:27px;font-size:12px" />
+        <button class="btn-sm blue" id="btnDmpSaveAlias" type="button" style="height:27px;padding:0 8px" data-i18n="dmp_apply">应用</button>
+      </div>
+    </div>
+    <div class="dmp-field">
+      <label data-i18n="dmp_quality">单机远程画质</label>
+      <select class="te-sel" id="dmpQuality" style="width:100%"></select>
+    </div>
+    <div class="dmp-field">
+      <label data-i18n="dmp_audio">单机声音回传</label>
+      <select class="te-sel" id="dmpAudio" style="width:100%"></select>
+    </div>
+    <button class="btn-sm" id="btnDmpTopo" type="button" style="width:100%;justify-content:center;height:27px" data-i18n="dmp_go_topo">编辑屏幕拓扑与快捷键 →</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function() {
+  const I18N = {
+    zh: {
+      nav_workspace: '工作台',
+      nav_overview: '设备总览',
+      nav_phone: '手机无线控',
+      nav_settings: '参数设置',
+      nav_screen: '跨屏与输入',
+      nav_security: '密钥与远控',
+      nav_system: '启动与系统',
+      nav_logs: '运行日志',
+      titles: {
+        overview: ['设备总览', '实时多机互联与一键远控'],
+        phone: ['手机无线控', '免辅助扫描局域网 Wi-Fi 手机，直接无线控制输出'],
+        screen: ['跨屏与输入', '屏幕切换边缘、鼠标倍率与设备标识'],
+        security: ['密钥与远控', '配对密钥、远程画质、WoL 唤醒与手机门户'],
+        system: ['启动与系统', '传输偏好、开机自启、系统服务与防火墙'],
+        logs: ['运行日志', '查看实时连接事件、安全握手与排障记录']
+      },
+      role_server: '主控端 · 台式机',
+      role_client: '被控端 · 笔记本',
+      local_ip: '本机局域网 IP',
+      copy_ip: '复制 IP',
+      copied: '已复制',
+      target_device: '目标在线设备',
+      blank_screen: '息屏笔记本',
+      restore_screen: '恢复亮屏',
+      client_mode_lbl: '被控守护状态',
+      client_hint_normal: '自动发现局域网主控端，或在左侧「跨屏与输入」填写公网域名',
+      client_hint_svc: 'UAC 系统服务后台守护中 · 已解锁锁屏与管理员窗口操控',
+      quick_actions: '快捷远控',
+      start_service: '启动服务',
+      stop_service: '停止服务',
+      remote_pc: '远程桌面',
+      phone_link: '手机无线控',
+      phone_link_desc: '免辅助 · 扫描 Wi-Fi 直控',
+      phone_scan_btn: '扫描 Wi-Fi 手机',
+      phone_scanning_btn: '正在扫描…',
+      phone_manual_btn: '手动连接 / 配对',
+      phone_tab_connect: 'Wi-Fi 直连 (IP:端口)',
+      phone_tab_pair: '首次无线配对 (6位配对码)',
+      phone_connect_go: '连接并操控',
+      phone_pair_go: '配对并连接',
+      phone_zero_a11y_tip: '免装手机 App、免开无障碍辅助 — 手机同一 Wi-Fi 开启「无线调试」即可扫描直控',
+      phone_adb_ok: 'ADB 就绪',
+      phone_adb_missing: '未找到 ADB',
+      phone_empty_title: '暂未发现可用 Wi-Fi 手机',
+      phone_empty_desc: '请确保手机与电脑连同一 Wi-Fi，在手机「开发者选项」开启「无线调试」后点击上方「扫描 Wi-Fi 手机」；若首次使用无线调试，可点「手动连接 / 配对」输入 6 位配对码完成免线配对。',
+      phone_btn_control: '直接操控',
+      phone_btn_connect_ctrl: 'Wi-Fi 连接并操控',
+      phone_btn_fill_pair: '填写配对码',
+      phone_btn_usb_wifi: '转 Wi-Fi 无线',
+      phone_btn_disconnect: '断开',
+      phone_tag_direct: 'Wi-Fi直连',
+      phone_tag_wifi: '已连接 · Wi-Fi',
+      phone_tag_usb: 'USB 已连',
+      phone_tag_mdns: '无线调试可连',
+      phone_tag_5555: 'Wi-Fi 5555 可连',
+      phone_tag_saved: '历史在线',
+      phone_tag_pair: '等待 6 位配对码',
+      wake_laptop: '唤醒笔记本',
+      wake_laptop_desc: 'WoL / S0ix 一键点亮',
+      client_hero_title: '当前处于被控端（笔记本）模式',
+      client_hero_desc: '本机将自动接收台式机的键鼠控制、剪贴板同步与文件传输。如需解锁锁屏与 UAC 弹窗操控，可在左侧「启动与系统」安装系统服务。',
+      drop_strip_host: '拖入任意文件到此窗口，即可高速直传至笔记本桌面',
+      drop_strip_client: '所有连接与系统事件均已安静归档在运行日志中',
+      view_logs_link: '查看运行日志',
+      to_tray: '托盘',
+      grp_edge: '边界切换（主控端）',
+      edge_dir: '切换边缘方向',
+      edge_dir_desc: '鼠标推向该屏幕边缘时无缝切入笔记本',
+      edge_barrier: '边缘防误触阈值',
+      edge_barrier_desc: '鼠标顶住边缘额外推动的像素阻力（0–60 px）',
+      primary_only: '仅限主显示器边缘触发',
+      primary_only_desc: '多屏台式机仅在主屏边界切换，避免副屏误穿',
+      grp_input: '输入控制与设备标识',
+      host_ip: '主控端 IP / 公网域名',
+      host_ip_desc: '被控端留空自动局域网发现，跨网可填公网域名',
+      mouse_speed: '鼠标灵敏度与相对模式',
+      mouse_speed_desc: '被控端指针倍率（0.2–5.0）及 3D 游戏相对指针',
+      relative_short: '相对模式',
+      device_name: '本机显示名称',
+      device_name_desc: '留空默认使用计算机名，多台设备接入时便于区分',
+      hotkey_label: '紧急切换 / 强制回归主控端快捷键',
+      grp_security: '配对安全与端口',
+      secret_lbl: '配对密钥（两端保持一致）',
+      secret_desc: 'AES-256-GCM 双向认证与端到端加密',
+      gen_secret: '生成强密钥',
+      port_lbl: 'KVM 通讯端口',
+      port_desc: 'TCP 控制与 UDP 极速鼠标共享端口（默认 24810）',
+      grp_remote: '远程桌面画质与远程唤醒',
+      quality_lbl: '默认远程桌面画质',
+      quality_desc: '切换后立即生效，4K 原画质适合局域网高速直连',
+      wake_mac_lbl: '笔记本唤醒 MAC (WoL)',
+      wake_mac_desc: '首次连接自动学习，支持逗号分隔多张网卡',
+      grp_mobile: '手机公网远控门户 (HTTPS)',
+      mobile_enable: '开启手机浏览器远控服务',
+      mobile_enable_desc: '手机访问 HTTPS 链接即可操控台式机与笔记本',
+      copy_phone_url: '复制链接',
+      wan_host_lbl: '公网域名 / DDNS 地址',
+      wan_host_desc: '用于生成手机公网访问链接与 TLS 证书 SAN',
+      grp_voice: '手机远控语音识别',
+      voice_mode_lbl: '语音识别引擎',
+      voice_mode_desc: '手机语音零体积，或按需启用电脑离线 AI',
+      asr_pack_lbl: '电脑离线语音包 (SenseVoice)',
+      voice_modes: [
+        '手机系统语音（推荐 · 0 MB）',
+        '电脑离线 AI（SenseVoice）',
+        '关闭语音识别'
+      ],
+      asr_pill_none: '未安装',
+      asr_pill_ready: '已就绪',
+      asr_btn_download: '按需下载',
+      asr_btn_cancel: '取消下载',
+      asr_btn_remove: '删除释放',
+      asr_desc_none: '未安装 · 主程序仅 2.2 MB，需离线时按需下载',
+      grp_prefs: '传输通道与运行偏好',
+      clip_sync: '剪贴板与文件跨屏同步',
+      clip_sync_desc: '文字、截图、文件复制粘贴双向自动同步',
+      udp_fast: 'UDP 极速低延迟鼠标通道',
+      udp_fast_desc: '高刷鼠标零抖动转发，局域网毫秒级跟手',
+      min_tray: '关闭或最小化时收至托盘',
+      min_tray_desc: '后台安静驻留运行，不占任务栏空间',
+      auto_start: '打开软件后自动启动服务',
+      auto_start_desc: '无需手动点启动，开箱即连',
+      boot_start: 'Windows 开机零延迟静默自启',
+      boot_start_desc: '通过计划任务实现登录瞬间拉起（立即生效）',
+      grp_sys: '语言、权限与系统服务',
+      lang_row: '界面语言',
+      lang_row_desc: '实时切换控制台显示语言（不断开当前连接）',
+      admin_row: '管理员权限与 UAC 系统服务',
+      admin_row_desc: '安装 LocalSystem 服务后可直接控制锁屏与 UAC 弹窗',
+      run_admin: '管理员重启',
+      is_admin: '已为管理员',
+      install_service: '安装系统服务',
+      uninstall_service: '卸载系统服务',
+      fw_row: 'Windows 防火墙放行规则',
+      fw_row_desc: '一键添加 RustKVM 入站 TCP / UDP 放行规则',
+      allow_firewall: '一键放行防火墙',
+      reset: '还原',
+      save_settings: '保存设置',
+      copy_logs: '复制全部',
+      clear_logs: '清空日志',
+      logs_empty: '暂无运行日志记录',
+      no_devices: '等待局域网 / 公网笔记本接入…',
+      no_ip: '未检测到局域网 IP',
+      badge_admin_on: '✓ 管理员',
+      badge_admin_off: '标准权限',
+      badge_svc_run: '● UAC 服务运行中',
+      badge_svc_stop: 'UAC 服务已停止',
+      badge_svc_none: '未装 UAC 服务',
+      edges: [
+        '右侧边缘 → 笔记本在右边',
+        '左侧边缘 ← 笔记本在左边',
+        '上侧边缘 ↑ 笔记本在上边',
+        '下侧边缘 ↓ 笔记本在下边'
+      ],
+      qualities: [
+        '原画质 (原生 4K 超清)',
+        '2K 高清 (2560×1440)',
+        '1K 极速 (1920×1080)'
+      ],
+      q_short: ['原画质 4K · GPU 硬件直连', '2K QHD · GPU 硬件直连', '1K FHD · 低延迟极速'],
+      ph_server_ip: '留空自动局域网发现',
+      ph_dev_name: '留空默认使用主机名',
+      ph_wake_mac: '首次连接自动学习',
+      lock_notice: '服务运行中：核心端口/密钥已锁定，设备拓扑与反控策略随时热修改生效',
+      sub_wait: '点击下方按钮启动服务',
+      sub_listening: '正在监听局域网接入',
+      host_meta_ok: 'UDP 极速鼠标 · 剪贴板双向同步',
+      host_meta_tcp: 'TCP 加密通道 · 剪贴板同步',
+      ip_default_meta: 'AES-256-GCM 端到端加密',
+      topo_short: '拓扑编排',
+      managed_laptops: '已纳管笔记本',
+      flt_all: '全部',
+      flt_online: '在线',
+      flt_offline: '离线',
+      drop_strip_host_short: '拖入文件发往',
+      pick_files: '选择文件',
+      view_logs_link: '日志',
+      btn_card_view: '桌面',
+      btn_card_wake: '唤醒',
+      btn_card_revoke: '立即收回',
+      tip_blank: '息屏笔记本',
+      tip_unblank: '恢复亮屏',
+      tip_trust_on: '开启免确认反控信任',
+      tip_trust_off: '取消免确认信任',
+      tip_trust_offline: '需设备在线后方可签发免确认信任凭证',
+      tip_trust_legacy: '旧版客户端不支持反向控制',
+      tip_more: '别名 / 画质 / 声音 / 拓扑',
+      tip_remove: '移除离线设备记录',
+      tip_no_wol: '仅已学习 MAC 的局域网设备支持唤醒',
+      badge_active: '当前',
+      badge_blank: '息屏',
+      badge_sleep: '休眠',
+      badge_offline: '离线',
+      badge_trusted: '信任',
+      badge_legacy: '旧版',
+      badge_reversing: '反控中',
+      edge_short: { none: '仅热键', left: '← 左', right: '→ 右', top: '↑ 上', bottom: '↓ 下' },
+      guide_title: '接入更多笔记本',
+      guide_desc: '在另一台笔记本切至「被控端」并输入本机 IP（局域网留空自动发现）或公网域名，即可同时纳管与瞬切。',
+      rc_card_title: '申请反向控制台式机',
+      rc_trusted_badge: '🛡 免确认信任',
+      rc_mode_input: '🖱️ 仅键鼠跨屏',
+      rc_mode_screen: '🖥️ 键鼠 + 台式机桌面',
+      rc_btn_req: '申请反向控制台式机',
+      rc_btn_req_trust: '立即反向控制台式机',
+      rc_btn_cancel: '取消申请',
+      rc_btn_focus: '聚焦台式机窗口',
+      rc_btn_enter_host: '切入台式机',
+      rc_btn_return: '⏏ 主动归还控制权',
+      grp_topo: '可视化屏幕拓扑编排（热生效 · 主控端）',
+      topo_host_name: '本机 · 台式机',
+      topo_host_sub: '四边各可绑 0–4 台',
+      grp_reverse: '笔记本反向控制策略（热生效）',
+      rev_policy_lbl: '反向控制接管策略',
+      rev_policy_desc: '允许已配对笔记本申请反向控制台式机（无需停服）',
+      pol_disabled: '关闭',
+      pol_ask: '每次询问',
+      pol_trust: '信任免确认',
+      rev_wan_lbl: '允许公网 (WAN) 笔记本申请反控',
+      rev_wan_desc: '默认关闭；开启前请确保已设置强配对密钥',
+      rev_lock_lbl: '锁屏 / 无人值守时允许信任设备接入',
+      rev_lock_desc: '需策略为「信任免确认」且已安装 UAC 系统服务',
+      rev_shake_lbl: '物理鼠标大幅摇动紧急收回',
+      rev_shake_desc: '快速左右摇动台式机鼠标 0.6s 内立即强制收回',
+      rev_timeout_lbl: '审批等待超时',
+      rev_timeout_desc: '台式机未响应时自动拒绝的秒数（10–120 秒）',
+      unit_sec: '秒',
+      grp_trusted_devs: '已信任免确认设备',
+      rm_title: '收到反向控制申请',
+      rm_wan_warn: '⚠ 公网远程申请：请确认设备归属与周围环境安全',
+      rm_k_dev: '申请设备',
+      rm_k_src: '来源地址',
+      rm_k_mode: '请求权限',
+      rm_allow_screen: '允许查看台式机桌面与声音（取消则降级为仅键鼠）',
+      rm_reject: '拒绝',
+      rm_once: '仅本次',
+      rm_timed: '限时 ▾',
+      rm_trust: '批准并信任',
+      dmp_alias: '自定义别名',
+      dmp_apply: '应用',
+      dmp_quality: '单机远程画质',
+      dmp_audio: '单机声音回传',
+      dmp_go_topo: '编辑屏幕拓扑与快捷键 →',
+      reasons: {
+        rejected: '台式机已拒绝本次反向控制申请',
+        timeout: '审批已超时，台式机未响应',
+        busy: '台式机正被其他设备反控或正在处理其他申请',
+        disabled: '台式机已关闭反向控制功能',
+        wan_blocked: '台式机未允许公网设备发起反向控制',
+        lockscreen_blocked: '台式机已锁屏，仅已授权锁屏直通的信任设备可接入',
+        unsupported: '当前台式机版本暂不支持反向控制，请升级台式机',
+        rate_limited: '申请过于频繁，请稍候冷却后再试',
+        revoked_by_host: '台式机已强制收回控制权',
+        revoked_by_mobile: '手机远控端已强制收回台式机控制权',
+        released_by_client: '已主动归还台式机控制权',
+        cancelled_by_client: '已取消反向控制申请',
+        disconnected: '连接已断开，反向控制已自动结束',
+        expired: '本次限时反向控制已到期并自动归还',
+        heartbeat_timeout: '心跳超时，台式机已安全收回控制权'
+      }
+    },
+    en: {
+      nav_workspace: 'Workspace',
+      nav_overview: 'Overview',
+      nav_phone: 'Wi-Fi Phone',
+      nav_settings: 'Preferences',
+      nav_screen: 'Screen & Input',
+      nav_security: 'Security & Remote',
+      nav_system: 'Startup & System',
+      nav_logs: 'Activity Logs',
+      titles: {
+        overview: ['Device Overview', 'Real-time multi-PC link & quick remote control'],
+        phone: ['Wi-Fi Phone Control', 'Scan LAN Wi-Fi phones & control directly without Accessibility'],
+        screen: ['Screen & Input', 'Edge switching, cursor sensitivity & device identity'],
+        security: ['Security & Remote', 'Pairing secret, quality, Wake-on-LAN & phone portal'],
+        system: ['Startup & System', 'Transport, auto-launch, UAC service & firewall'],
+        logs: ['Activity Logs', 'Live connection events, security handshakes & diagnostics']
+      },
+      role_server: 'Host · Desktop',
+      role_client: 'Client · Laptop',
+      local_ip: 'Local LAN IP',
+      copy_ip: 'Copy IP',
+      copied: 'Copied',
+      target_device: 'Target Device',
+      blank_screen: 'Blank Screen',
+      restore_screen: 'Restore',
+      client_mode_lbl: 'Client Daemon',
+      client_hint_normal: 'Auto-discovers LAN Host, or enter WAN domain in Screen & Input',
+      client_hint_svc: 'LocalSystem UAC Service active · Lockscreen & UAC control ready',
+      quick_actions: 'Quick Actions',
+      start_service: 'Start Service',
+      stop_service: 'Stop Service',
+      remote_pc: 'Remote PC',
+      phone_link: 'Wi-Fi Phone',
+      phone_link_desc: 'No a11y · Wi-Fi scan & control',
+      phone_scan_btn: 'Scan Wi-Fi Phones',
+      phone_scanning_btn: 'Scanning…',
+      phone_manual_btn: 'Manual / Pair',
+      phone_tab_connect: 'Wi-Fi Direct (IP:Port)',
+      phone_tab_pair: 'Wireless Pair (6-digit Code)',
+      phone_connect_go: 'Connect & Control',
+      phone_pair_go: 'Pair & Connect',
+      phone_zero_a11y_tip: 'No phone app or Accessibility Service needed — enable Wireless Debugging on the same Wi-Fi, scan, and control directly.',
+      phone_adb_ok: 'ADB Ready',
+      phone_adb_missing: 'ADB Missing',
+      phone_empty_title: 'No Available Wi-Fi Phones Found',
+      phone_empty_desc: 'Connect your phone to the same Wi-Fi, enable Wireless Debugging in Developer Options, then click Scan Wi-Fi Phones. For first-time setup, use Manual / Pair with the 6-digit pairing code.',
+      phone_btn_control: 'Control Now',
+      phone_btn_connect_ctrl: 'Connect & Control',
+      phone_btn_fill_pair: 'Enter Code',
+      phone_btn_usb_wifi: 'Switch to Wi-Fi',
+      phone_btn_disconnect: 'Disconnect',
+      phone_tag_direct: 'Wi-Fi Direct',
+      phone_tag_wifi: 'Connected · Wi-Fi',
+      phone_tag_usb: 'USB Connected',
+      phone_tag_mdns: 'Wireless Debug',
+      phone_tag_5555: 'Wi-Fi 5555',
+      phone_tag_saved: 'Saved Online',
+      phone_tag_pair: 'Needs Pairing Code',
+      wake_laptop: 'Wake PC',
+      wake_laptop_desc: '1-click WoL / S0ix wake',
+      client_hero_title: 'Client (Laptop) Mode Active',
+      client_hero_desc: 'Receives mouse, keyboard, clipboard and file transfers from Desktop Host. Install the LocalSystem service in Startup & System for Lockscreen & UAC control.',
+      drop_strip_host: 'Drag & drop any files here to send straight to Laptop Desktop',
+      drop_strip_client: 'Connection & security events are recorded quietly in Activity Logs',
+      view_logs_link: 'View Logs',
+      to_tray: 'Tray',
+      grp_edge: 'Edge Switching (Host)',
+      edge_dir: 'Switch Edge Direction',
+      edge_dir_desc: 'Push cursor past this screen edge to enter the laptop',
+      edge_barrier: 'Edge Barrier Threshold',
+      edge_barrier_desc: 'Extra pixels to resist accidental crossing (0–60 px)',
+      primary_only: 'Primary Display Edge Only',
+      primary_only_desc: 'Limit switching to primary monitor on multi-display rigs',
+      grp_input: 'Input & Device Identity',
+      host_ip: 'Host IP / WAN Domain',
+      host_ip_desc: 'Blank for LAN auto-discovery, or enter WAN host',
+      mouse_speed: 'Pointer Speed & Relative Mode',
+      mouse_speed_desc: 'Client cursor multiplier (0.2–5.0) & 3D relative input',
+      relative_short: 'Relative',
+      device_name: 'Device Display Name',
+      device_name_desc: 'Optional custom label to distinguish multiple laptops',
+      hotkey_label: 'Emergency Switch / Return-to-Host Hotkeys',
+      grp_security: 'Pairing & Encryption',
+      secret_lbl: 'Pairing Secret (Shared)',
+      secret_desc: 'AES-256-GCM mutual auth & end-to-end encryption',
+      gen_secret: 'Generate',
+      port_lbl: 'KVM Port',
+      port_desc: 'Shared TCP control & UDP fast-mouse port (default 24810)',
+      grp_remote: 'Remote Desktop & Wake-on-LAN',
+      quality_lbl: 'Default Stream Quality',
+      quality_desc: 'Applies live; Original 4K is ideal for high-speed LAN',
+      wake_mac_lbl: 'Laptop Wake MAC (WoL)',
+      wake_mac_desc: 'Auto-learned on connect; comma-separated for multi-NIC',
+      grp_mobile: 'Phone WAN Portal (HTTPS)',
+      mobile_enable: 'Enable Phone Web Portal',
+      mobile_enable_desc: 'Control Desktop or Laptop securely from any phone browser',
+      copy_phone_url: 'Copy URL',
+      wan_host_lbl: 'WAN Domain / DDNS',
+      wan_host_desc: 'Used for phone portal URLs and TLS certificate SAN',
+      grp_voice: 'Phone Remote Voice Input',
+      voice_mode_lbl: 'Voice Recognition Engine',
+      voice_mode_desc: 'Phone speech (0 MB) or optional PC offline AI',
+      asr_pack_lbl: 'PC Offline Voice Pack (SenseVoice)',
+      voice_modes: [
+        'Phone System Speech (0 MB)',
+        'PC Offline AI (SenseVoice)',
+        'Disabled'
+      ],
+      asr_pill_none: 'Not Installed',
+      asr_pill_ready: 'Ready',
+      asr_btn_download: 'Download',
+      asr_btn_cancel: 'Cancel',
+      asr_btn_remove: 'Delete',
+      asr_desc_none: 'Not installed · 2.2 MB lean app; download (~244 MB) on demand',
+      grp_prefs: 'Transport & Behavior',
+      clip_sync: 'Clipboard & File Sync',
+      clip_sync_desc: 'Bidirectional text, screenshot & file copy-paste',
+      udp_fast: 'UDP Fast Mouse Channel',
+      udp_fast_desc: 'Ultra-low-latency high-polling-rate mouse transport',
+      min_tray: 'Minimize / Close to Tray',
+      min_tray_desc: 'Stay quietly running in the system tray',
+      auto_start: 'Auto-Start Service on Launch',
+      auto_start_desc: 'Connect immediately whenever RustKVM opens',
+      boot_start: 'Instant Launch on Windows Startup',
+      boot_start_desc: 'Zero-delay logon via Task Scheduler (applies immediately)',
+      grp_sys: 'Language, Privileges & Service',
+      lang_row: 'Interface Language',
+      lang_row_desc: 'Switch UI language live without interrupting active links',
+      admin_row: 'Administrator & UAC System Service',
+      admin_row_desc: 'Install LocalSystem service for Lockscreen & UAC control',
+      run_admin: 'Run as Admin',
+      is_admin: 'Admin ✓',
+      install_service: 'Install Service',
+      uninstall_service: 'Uninstall Service',
+      fw_row: 'Windows Firewall Rule',
+      fw_row_desc: 'Allow inbound TCP & UDP traffic for RustKVM with one click',
+      allow_firewall: 'Allow Firewall',
+      reset: 'Reset',
+      save_settings: 'Save Settings',
+      copy_logs: 'Copy All',
+      clear_logs: 'Clear',
+      logs_empty: 'No activity logs yet',
+      no_devices: 'Waiting for LAN / WAN laptops…',
+      no_ip: 'No LAN IP detected',
+      badge_admin_on: '✓ Admin',
+      badge_admin_off: 'Standard',
+      badge_svc_run: '● UAC Service On',
+      badge_svc_stop: 'UAC Stopped',
+      badge_svc_none: 'No UAC Service',
+      edges: [
+        'Right Edge → Laptop on Right',
+        'Left Edge ← Laptop on Left',
+        'Top Edge ↑ Laptop Above',
+        'Bottom Edge ↓ Laptop Below'
+      ],
+      qualities: [
+        'Original (Native 4K)',
+        '2K QHD (2560×1440)',
+        '1K FHD (1920×1080)'
+      ],
+      q_short: ['Original 4K · GPU Hardware', '2K QHD · GPU Hardware', '1K FHD · Ultra-low Latency'],
+      ph_server_ip: 'Blank = LAN auto-discovery',
+      ph_dev_name: 'Blank = hostname',
+      ph_wake_mac: 'Auto-learned on connect',
+      lock_notice: 'Service active: core port/secret locked; device topology & reverse policy update live',
+      sub_wait: 'Click Start Service below',
+      sub_listening: 'Listening on LAN / WAN',
+      host_meta_ok: 'UDP fast mouse · Clipboard sync on',
+      host_meta_tcp: 'TCP encrypted · Clipboard sync',
+      ip_default_meta: 'AES-256-GCM end-to-end encrypted',
+      topo_short: 'Topology',
+      managed_laptops: 'Managed Laptops',
+      flt_all: 'All',
+      flt_online: 'Online',
+      flt_offline: 'Offline',
+      drop_strip_host_short: 'Drop files to',
+      pick_files: 'Browse',
+      view_logs_link: 'Logs',
+      btn_card_view: 'View',
+      btn_card_wake: 'Wake',
+      btn_card_revoke: 'Revoke',
+      tip_blank: 'Blank Laptop Screen',
+      tip_unblank: 'Restore Laptop Screen',
+      tip_trust_on: 'Grant Trusted Reverse Control',
+      tip_trust_off: 'Revoke Trusted Status',
+      tip_trust_offline: 'Device must be online to issue trust token',
+      tip_trust_legacy: 'Legacy client does not support reverse control',
+      tip_more: 'Alias / Quality / Audio / Topology',
+      tip_remove: 'Remove Offline Profile',
+      tip_no_wol: 'Wake-on-LAN requires a learned LAN MAC',
+      badge_active: 'Active',
+      badge_blank: 'Blank',
+      badge_sleep: 'Sleep',
+      badge_offline: 'Offline',
+      badge_trusted: 'Trusted',
+      badge_legacy: 'Legacy',
+      badge_reversing: 'Reversing',
+      edge_short: { none: 'Key', left: '← L', right: '→ R', top: '↑ T', bottom: '↓ B' },
+      guide_title: 'Add More Laptops',
+      guide_desc: 'Switch another laptop to Client mode and enter this LAN IP (or leave blank on LAN) / WAN domain to manage & switch live.',
+      rc_card_title: 'Reverse Control Desktop',
+      rc_trusted_badge: '🛡 Trusted',
+      rc_mode_input: '🖱️ Input Only',
+      rc_mode_screen: '🖥️ Input + Desktop',
+      rc_btn_req: 'Request Control',
+      rc_btn_req_trust: 'Control Desktop Now',
+      rc_btn_cancel: 'Cancel',
+      rc_btn_focus: 'Focus Desktop Window',
+      rc_btn_enter_host: 'Enter Desktop',
+      rc_btn_return: '⏏ Return Control',
+      grp_topo: 'Visual Screen Topology (Live · Host)',
+      topo_host_name: 'This PC · Desktop',
+      topo_host_sub: '0–4 laptops per edge',
+      grp_reverse: 'Laptop Reverse Control Policy (Live)',
+      rev_policy_lbl: 'Reverse Control Policy',
+      rev_policy_desc: 'Allow paired laptops to request controlling Desktop (live)',
+      pol_disabled: 'Off',
+      pol_ask: 'Ask Always',
+      pol_trust: 'Trusted Auto',
+      rev_wan_lbl: 'Allow WAN Laptops to Request',
+      rev_wan_desc: 'Off by default; use a strong pairing secret if enabled',
+      rev_lock_lbl: 'Allow Trusted Access on Lockscreen',
+      rev_lock_desc: 'Requires Trusted Auto policy & LocalSystem UAC Service',
+      rev_shake_lbl: 'Mouse Shake Emergency Reclaim',
+      rev_shake_desc: 'Rapidly shake Desktop mouse left/right to reclaim within 0.6s',
+      rev_timeout_lbl: 'Approval Timeout',
+      rev_timeout_desc: 'Auto-reject request if unanswered (10–120 sec)',
+      unit_sec: 's',
+      grp_trusted_devs: 'Trusted Reverse-Control Devices',
+      rm_title: 'Reverse Control Request',
+      rm_wan_warn: '⚠ WAN Remote Request: Verify device ownership & surroundings',
+      rm_k_dev: 'Device',
+      rm_k_src: 'Source',
+      rm_k_mode: 'Permission',
+      rm_allow_screen: 'Allow viewing desktop & audio (uncheck for Input Only)',
+      rm_reject: 'Reject',
+      rm_once: 'Once',
+      rm_timed: 'Timed ▾',
+      rm_trust: 'Trust',
+      dmp_alias: 'Custom Alias',
+      dmp_apply: 'Apply',
+      dmp_quality: 'Per-Device Quality',
+      dmp_audio: 'Per-Device Audio',
+      dmp_go_topo: 'Edit Topology & Hotkey →',
+      reasons: {
+        rejected: 'Desktop rejected the reverse control request',
+        timeout: 'Approval timed out on Desktop',
+        busy: 'Desktop is busy with another reverse session or request',
+        disabled: 'Reverse control is disabled on Desktop',
+        wan_blocked: 'Desktop does not allow WAN reverse control',
+        lockscreen_blocked: 'Desktop is locked — only lockscreen-authorized trusted devices allowed',
+        unsupported: 'Desktop version is older — please update RustKVM on Desktop',
+        rate_limited: 'Too many requests — please wait for cooldown',
+        revoked_by_host: 'Desktop reclaimed control',
+        revoked_by_mobile: 'Phone portal reclaimed Desktop control',
+        released_by_client: 'Returned control to Desktop',
+        cancelled_by_client: 'Reverse control request cancelled',
+        disconnected: 'Connection lost — reverse control ended safely',
+        expired: 'Timed reverse control session expired',
+        heartbeat_timeout: 'Heartbeat timeout — Desktop safely reclaimed control'
+      }
+    }
+  };
+
+  const ICON_PLAY = '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+  const ICON_STOP = '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"></rect></svg>';
+  const ICON_UPLOAD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>';
+  const ICON_DOC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
+  const $ = (id) => document.getElementById(id);
+
+  let state = {
+    lang: 'zh',
+    version: '0.41.0',
+    page: 'overview',
+    running: false,
+    mode: 'server',
+    status_text: '待机',
+    status_level: 'idle',
+    local_ip_primary: '',
+    local_ip_extra: '',
+    devices: [],
+    drop_target_id: '',
+    blanked: false,
+    is_elevated: false,
+    service_state: 'not_installed',
+    boot_start: false,
+    reverse: {
+      state: 'idle',
+      pending: null,
+      active: null,
+      last_event: null,
+      host_connected: false,
+      host_name: '',
+      host_reverse_capable: true,
+      host_reverse_policy: 'ask_always',
+      host_wan_allowed: false,
+      host_trusted_self: false,
+      host_trusted_scope: 'input_only',
+      self_is_wan: false
+    },
+    asr_pack: {
+      installed: false,
+      downloading: false,
+      percent: 0,
+      downloaded_mb: 0,
+      total_mb: 241,
+      installed_mb: 0,
+      stage: '',
+      error: ''
+    },
+    settings: {
+      edge: 0,
+      barrier: 3,
+      primary_only: false,
+      server_ip: '',
+      speed: '1.0',
+      relative_mode: false,
+      device_name: '',
+      secret: '',
+      port: 24810,
+      remote_quality: 0,
+      wake_mac: '',
+      mobile_enabled: false,
+      mobile_port: 24812,
+      wan_host: '',
+      voice_asr_mode: 0,
+      clipboard_sync: true,
+      udp_fast_path: true,
+      minimize_to_tray: true,
+      auto_start: false,
+      reverse_policy: 'ask_always',
+      reverse_allow_wan: false,
+      allow_trusted_on_lockscreen: false,
+      reverse_shake_reclaim: true,
+      reverse_req_timeout_s: 30
+    }
+  };
+
+  let logLines = [];
+  let phoneState = { adb_ready: true, adb_path: '', scanning: false, last_error: '', phones: [] };
+  let phoneManualOpen = false;
+  let phoneManualTab = 'connect';
+  let wallFilter = 'all';
+  let topoSelectedId = '';
+  let morePopDevId = '';
+  let clientReqMode = 'input_only';
+  let dismissedEventSig = '';
+  let lastPromptReqId = null;
+  let timedMenuOpen = false;
+  let revSyncMs = Date.now();
+  let revTickTimer = null;
+  let dirtySettings = false;
+  let toastTimer = null;
+  let copyTimer = null;
+
+  function send(obj) {
+    try {
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage(obj);
+      }
+    } catch (_) {}
+  }
+
+  function sendFilesDrop(targetId, fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    if (!targetId) {
+      showToast(state.lang === 'en' ? 'Connect a laptop first to transfer files' : '请先连接在线笔记本再拖入文件');
+      return;
+    }
+    try {
+      if (window.chrome && window.chrome.webview
+          && typeof window.chrome.webview.postMessageWithAdditionalObjects === 'function') {
+        window.chrome.webview.postMessageWithAdditionalObjects({ cmd: 'drop_files', id: targetId }, files);
+        return;
+      }
+    } catch (_) {}
+    showToast(state.lang === 'en'
+      ? 'Drag-drop unsupported in this runtime — click Browse or drop into Viewer'
+      : '当前环境不支持直接拖放，请点「选择文件」或拖入远程桌面窗口');
+  }
+
+  function normDevice(raw) {
+    const online = raw.online !== undefined ? !!raw.online : true;
+    const alias = typeof raw.alias === 'string' ? raw.alias.trim() : '';
+    const name = typeof raw.name === 'string' ? raw.name : String(raw.id || '');
+    return {
+      id: String(raw.id || ''),
+      name,
+      alias,
+      display: alias || name,
+      peer: raw.peer || '',
+      is_wan: !!raw.is_wan,
+      online,
+      active: !!raw.active,
+      power_state: raw.power_state || (online ? 'awake' : 'offline'),
+      blanked: !!raw.blanked,
+      rtt_ms: typeof raw.rtt_ms === 'number' ? raw.rtt_ms : null,
+      can_wake: raw.can_wake !== undefined ? !!raw.can_wake : !raw.is_wan,
+      edge: raw.edge || 'none',
+      edge_order: Number(raw.edge_order || 0),
+      hotkey_slot: Number(raw.hotkey_slot || 0),
+      trusted_reverse: !!raw.trusted_reverse,
+      trusted_reverse_scope: raw.trusted_reverse_scope || 'input_only',
+      reverse_capable: raw.reverse_capable !== undefined ? !!raw.reverse_capable : true,
+      quality: raw.quality || 'inherit',
+      audio: raw.audio === undefined ? null : raw.audio
+    };
+  }
+
+  function getDevices() {
+    const raw = Array.isArray(state.devices) ? state.devices : [];
+    return raw.map(normDevice);
+  }
+
+  function getReverse() {
+    return Object.assign({
+      state: 'idle',
+      pending: null,
+      active: null,
+      last_event: null,
+      host_connected: false,
+      host_name: '',
+      host_reverse_capable: true,
+      host_reverse_policy: 'ask_always',
+      host_wan_allowed: false,
+      host_trusted_self: false,
+      host_trusted_scope: 'input_only',
+      self_is_wan: false
+    }, state.reverse || {});
+  }
+
+  function elapsedSinceSyncSec() {
+    return Math.max(0, Math.floor((Date.now() - revSyncMs) / 1000));
+  }
+
+  function fmtMmSs(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function dict() {
+    return I18N[state.lang === 'en' ? 'en' : 'zh'];
+  }
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+
+  function applyI18n() {
+    const d = dict();
+    const isEn = state.lang === 'en';
+    document.documentElement.lang = isEn ? 'en' : 'zh-CN';
+    $('btnLangZh').classList.toggle('active', !isEn);
+    $('btnLangEn').classList.toggle('active', isEn);
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (d[k] !== undefined) el.textContent = d[k];
+    });
+      $('inpPhoneEp').placeholder = isEn ? '192.168.1.100 or 192.168.1.100:34727' : '192.168.1.100 或 192.168.1.100:34727';
+      $('inpPairEp').placeholder = isEn ? 'Pairing IP:Port (e.g. 192.168.1.100:37821)' : '配对地址 192.168.1.100:37821';
+      $('inpPairCode').placeholder = isEn ? '6-digit code' : '6位配对码';
+    $('cfgServerIp').placeholder = d.ph_server_ip;
+    $('cfgDeviceName').placeholder = d.ph_dev_name;
+    $('cfgWakeMac').placeholder = d.ph_wake_mac;
+
+    const curEdge = $('cfgEdge').value !== '' ? Number($('cfgEdge').value) : state.settings.edge;
+    $('cfgEdge').innerHTML = d.edges.map((t, i) => `<option value="${i}">${t}</option>`).join('');
+    $('cfgEdge').value = String(curEdge);
+
+    const curQ = $('cfgQuality').value !== '' ? Number($('cfgQuality').value) : state.settings.remote_quality;
+    $('cfgQuality').innerHTML = d.qualities.map((t, i) => `<option value="${i}">${t}</option>`).join('');
+    $('cfgQuality').value = String(curQ);
+
+    const curVm = $('cfgVoiceMode').value !== '' ? Number($('cfgVoiceMode').value) : (state.settings.voice_asr_mode ?? 0);
+    $('cfgVoiceMode').innerHTML = d.voice_modes.map((t, i) => `<option value="${i}">${t}</option>`).join('');
+    $('cfgVoiceMode').value = String(curVm);
+  }
+
+  function syncSettingsFormFromState() {
+    const s = state.settings;
+    $('cfgEdge').value = String(s.edge ?? 0);
+    $('cfgBarrier').value = String(s.barrier ?? 3);
+    $('cfgPrimaryOnly').checked = !!s.primary_only;
+    $('cfgServerIp').value = s.server_ip || '';
+    $('cfgSpeed').value = String(s.speed || '1.0');
+    $('cfgRelative').checked = !!s.relative_mode;
+    $('cfgDeviceName').value = s.device_name || '';
+    $('cfgSecret').value = s.secret || '';
+    $('cfgPort').value = String(s.port ?? 24810);
+    $('cfgQuality').value = String(s.remote_quality ?? 0);
+    $('cfgWakeMac').value = s.wake_mac || '';
+    $('cfgMobileEnabled').checked = !!s.mobile_enabled;
+    $('cfgMobilePort').value = String(s.mobile_port ?? 24812);
+    $('cfgWanHost').value = s.wan_host || '';
+    $('cfgVoiceMode').value = String(s.voice_asr_mode ?? 0);
+    $('cfgClipboard').checked = !!s.clipboard_sync;
+    $('cfgUdp').checked = !!s.udp_fast_path;
+    $('cfgTray').checked = !!s.minimize_to_tray;
+    $('cfgAutoStart').checked = !!s.auto_start;
+    $('cfgBootStart').checked = !!state.boot_start;
+    dirtySettings = false;
+  }
+
+  function renderLogs() {
+    const d = dict();
+    const list = $('logList');
+    $('navLogCount').textContent = String(logLines.length);
+    $('logsCountLbl').textContent = state.lang === 'en'
+      ? `${logLines.length} entries`
+      : `共 ${logLines.length} 条记录`;
+    list.innerHTML = '';
+    if (logLines.length === 0) {
+      const em = document.createElement('div');
+      em.className = 'logs-empty';
+      em.textContent = d.logs_empty;
+      list.appendChild(em);
+      return;
+    }
+    for (const line of logLines) {
+      const div = document.createElement('div');
+      let cls = 'log-line';
+      const low = line.toLowerCase();
+      if (low.includes('error') || line.includes('失败') || line.includes('异常')) {
+        cls += ' err';
+      } else if (line.includes('✓') || line.includes('[就绪]') || line.includes('[Ready]') || line.includes('[保存]') || line.includes('[Saved]')) {
+        cls += ' ok';
+      } else if (line.startsWith('[安全]') || line.startsWith('[Security]') || line.startsWith('[远程唤醒]') || line.startsWith('[Wake]') || line.startsWith('[画质]') || line.startsWith('[Quality]')) {
+        cls += ' accent';
+      }
+      div.className = cls;
+      div.textContent = line;
+      list.appendChild(div);
+    }
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function syncReverseTicker() {
+    const rev = getReverse();
+    const elapsed = elapsedSinceSyncSec();
+    const needPending = rev.state === 'pending' && rev.pending && (Number(rev.pending.expires_in_sec || 0) - elapsed) > 0;
+    const needActive = rev.state === 'active' && rev.active && rev.active.remaining_sec !== null && rev.active.remaining_sec !== undefined
+      && (Number(rev.active.remaining_sec) - elapsed) > 0;
+    const needCooldown = rev.last_event && Number(rev.last_event.cooldown_sec || 0) - elapsed > 0;
+    if (needPending || needActive || needCooldown) {
+      if (!revTickTimer) {
+        revTickTimer = setInterval(() => {
+          renderClientReverse();
+          renderApprovalModal();
+          syncReverseTicker();
+        }, 1000);
+      }
+    } else if (revTickTimer) {
+      clearInterval(revTickTimer);
+      revTickTimer = null;
+    }
+  }
+
+  function closeDevMorePop() {
+    morePopDevId = '';
+    $('devMorePop').classList.add('hidden');
+  }
+
+  function openDevMorePop(dev, anchorEl) {
+    const isEn = state.lang === 'en';
+    morePopDevId = dev.id;
+    $('dmpTitle').textContent = dev.display;
+    $('dmpAlias').value = dev.alias || '';
+    $('dmpAlias').placeholder = dev.name;
+
+    const qSel = $('dmpQuality');
+    qSel.innerHTML = [
+      ['inherit', isEn ? 'Inherit Global' : '跟随全局设置'],
+      ['original', isEn ? 'Original (4K)' : '原画质 (4K)'],
+      ['2k', '2K QHD'],
+      ['1k', '1K FHD']
+    ].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    qSel.value = dev.quality || 'inherit';
+
+    const aSel = $('dmpAudio');
+    aSel.innerHTML = [
+      ['inherit', isEn ? 'Inherit Global' : '跟随全局设置'],
+      ['on', isEn ? 'Always On' : '开启声音'],
+      ['off', isEn ? 'Muted' : '静音']
+    ].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    aSel.value = dev.audio === null ? 'inherit' : (dev.audio ? 'on' : 'off');
+
+    const pop = $('devMorePop');
+    pop.classList.remove('hidden');
+    const r = anchorEl.getBoundingClientRect();
+    const pw = 236;
+    const ph = pop.offsetHeight || 220;
+    const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.right - pw));
+    const top = (r.bottom + ph + 12 <= window.innerHeight) ? (r.bottom + 6) : Math.max(12, r.top - ph - 6);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+
+  function renderDeviceWall() {
+    const d = dict();
+    const isEn = state.lang === 'en';
+    const devs = getDevices();
+    const rev = getReverse();
+    const revCtrlId = (rev.state === 'active' && rev.active) ? String(rev.active.controller_id || '') : '';
+    const onlineDevs = devs.filter((x) => x.online);
+    const total = devs.length;
+
+    const stat = $('hostOnlineStat');
+    stat.textContent = total > 0
+      ? (isEn ? `Online ${onlineDevs.length}/${total}` : `在线 ${onlineDevs.length}/${total}`)
+      : (isEn ? 'Online 0' : '在线 0');
+    stat.classList.toggle('empty', onlineDevs.length === 0);
+
+    $('wallFilter').classList.toggle('hidden', total < 3);
+    document.querySelectorAll('.wf-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.wf === wallFilter);
+    });
+    $('wallHkTip').textContent = isEn ? 'Ctrl+Alt+1..9 Switch' : 'Ctrl+Alt+1..9 瞬切';
+
+    // Compute per-edge counts so multi-device edges show segment order
+    const edgeCounts = { left: 0, right: 0, top: 0, bottom: 0 };
+    for (const x of devs) {
+      if (!x.is_wan && edgeCounts[x.edge] !== undefined) edgeCounts[x.edge] += 1;
+    }
+
+    const filtered = devs.filter((x) => {
+      if (wallFilter === 'online') return x.online;
+      if (wallFilter === 'offline') return !x.online;
+      return true;
+    });
+
+    const wall = $('devWall');
+    wall.innerHTML = '';
+
+    for (const dev of filtered) {
+      const isRevThis = !!revCtrlId && revCtrlId === dev.id;
+      const card = document.createElement('div');
+      card.className = 'dev-card'
+        + (isRevThis ? ' is-reversing' : (dev.active && dev.online ? ' is-active' : ''))
+        + (!dev.online ? ' is-offline' : '');
+
+      if (dev.online) {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          send({ cmd: 'select_device', id: dev.id });
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          sendFilesDrop(dev.id, e.dataTransfer && e.dataTransfer.files);
+        });
+      }
+
+      // Row 1: Dot + Display Name + LAN/WAN + RTT
+      const r1 = document.createElement('div');
+      r1.className = 'dc-r1';
+      const dot = document.createElement('span');
+      dot.className = 'dc-dot ' + (isRevThis
+        ? 'rev'
+        : (!dev.online ? '' : (dev.power_state === 'awake' && !dev.blanked ? 'awake' : 'sleep')));
+      const nm = document.createElement('span');
+      nm.className = 'dc-name';
+      nm.textContent = dev.display;
+      nm.title = dev.alias ? `${dev.alias} (${dev.name})` : dev.name;
+      const net = document.createElement('span');
+      net.className = 'dc-net' + (dev.is_wan ? ' wan' : '');
+      net.textContent = dev.is_wan ? 'WAN' : 'LAN';
+      r1.appendChild(dot);
+      r1.appendChild(nm);
+      r1.appendChild(net);
+      if (dev.online && dev.rtt_ms !== null) {
+        const rtt = document.createElement('span');
+        rtt.className = 'dc-rtt';
+        rtt.textContent = `${dev.rtt_ms}ms`;
+        r1.appendChild(rtt);
+      }
+
+      // Row 2: Edge badge + Hotkey badge + max 1-2 short status pills
+      const r2 = document.createElement('div');
+      r2.className = 'dc-r2';
+      const edgeKey = dev.is_wan ? 'none' : (dev.edge || 'none');
+      let edgeLbl = (d.edge_short && d.edge_short[edgeKey]) || d.edge_short.none;
+      if (edgeKey !== 'none' && edgeCounts[edgeKey] >= 2) {
+        edgeLbl += `·${dev.edge_order + 1}`;
+      }
+      const cEdge = document.createElement('span');
+      cEdge.className = 'dc-chip' + (edgeKey !== 'none' ? ' blue' : '');
+      cEdge.textContent = edgeLbl;
+      r2.appendChild(cEdge);
+
+      if (dev.hotkey_slot >= 1 && dev.hotkey_slot <= 9) {
+        const cHk = document.createElement('span');
+        cHk.className = 'dc-chip mono';
+        cHk.textContent = `^!${dev.hotkey_slot}`;
+        cHk.title = `Ctrl+Alt+${dev.hotkey_slot}`;
+        r2.appendChild(cHk);
+      }
+
+      if (isRevThis) {
+        const cRev = document.createElement('span');
+        cRev.className = 'dc-chip red';
+        cRev.textContent = d.badge_reversing;
+        r2.appendChild(cRev);
+      } else if (!dev.online) {
+        const cOff = document.createElement('span');
+        cOff.className = 'dc-chip';
+        cOff.textContent = d.badge_offline;
+        r2.appendChild(cOff);
+      } else if (dev.blanked) {
+        const cBlk = document.createElement('span');
+        cBlk.className = 'dc-chip purple';
+        cBlk.textContent = d.badge_blank;
+        r2.appendChild(cBlk);
+      } else if (dev.power_state === 'sleeping' || dev.power_state === 'display_off') {
+        const cSlp = document.createElement('span');
+        cSlp.className = 'dc-chip amber';
+        cSlp.textContent = d.badge_sleep;
+        r2.appendChild(cSlp);
+      } else if (dev.active) {
+        const cAct = document.createElement('span');
+        cAct.className = 'dc-chip blue';
+        cAct.textContent = d.badge_active;
+        r2.appendChild(cAct);
+      }
+
+      if (dev.trusted_reverse && !isRevThis) {
+        const cTr = document.createElement('span');
+        cTr.className = 'dc-chip green';
+        cTr.textContent = d.badge_trusted;
+        r2.appendChild(cTr);
+      } else if (dev.online && !dev.reverse_capable) {
+        const cLeg = document.createElement('span');
+        cLeg.className = 'dc-chip';
+        cLeg.textContent = d.badge_legacy;
+        r2.appendChild(cLeg);
+      }
+
+      // Row 3: 1 primary action + compact icon buttons (<= 202px <= 238px)
+      const r3 = document.createElement('div');
+      r3.className = 'dc-r3';
+
+      if (isRevThis) {
+        const bRevoke = document.createElement('button');
+        bRevoke.type = 'button';
+        bRevoke.className = 'dc-primary revoke';
+        bRevoke.textContent = `⏏ ${d.btn_card_revoke}`;
+        bRevoke.addEventListener('click', (e) => {
+          e.stopPropagation();
+          send({ cmd: 'reverse_revoke' });
+        });
+        r3.appendChild(bRevoke);
+      } else if (dev.online) {
+        const bView = document.createElement('button');
+        bView.type = 'button';
+        bView.className = 'dc-primary';
+        bView.textContent = `🖥 ${d.btn_card_view}`;
+        bView.title = state.lang === 'en'
+          ? 'Open independent Desktop window (supports multiple laptops simultaneously)'
+          : '打开独立远程桌面窗口（支持多台笔记本同时多窗口并发操作）';
+        bView.addEventListener('click', (e) => {
+          e.stopPropagation();
+          send({ cmd: 'open_device_viewer', id: dev.id });
+        });
+        r3.appendChild(bView);
+
+        const bBlank = document.createElement('button');
+        bBlank.type = 'button';
+        bBlank.className = 'dc-ico' + (dev.blanked ? ' is-on-purple' : '');
+        bBlank.textContent = dev.blanked ? '☀' : '🌙';
+        bBlank.title = dev.blanked ? d.tip_unblank : d.tip_blank;
+        bBlank.addEventListener('click', (e) => {
+          e.stopPropagation();
+          send({ cmd: 'toggle_blank', id: dev.id });
+        });
+        r3.appendChild(bBlank);
+
+        const bTrust = document.createElement('button');
+        bTrust.type = 'button';
+        bTrust.className = 'dc-ico' + (dev.trusted_reverse ? ' is-on-green' : '');
+        bTrust.textContent = '🛡';
+        if (!dev.reverse_capable && !dev.trusted_reverse) {
+          bTrust.disabled = true;
+          bTrust.title = d.tip_trust_legacy;
+        } else {
+          bTrust.title = dev.trusted_reverse ? d.tip_trust_off : d.tip_trust_on;
+          bTrust.addEventListener('click', (e) => {
+            e.stopPropagation();
+            send({
+              cmd: 'update_device_profile',
+              id: dev.id,
+              trusted_reverse: !dev.trusted_reverse,
+              trusted_reverse_scope: dev.trusted_reverse_scope || 'input_only'
+            });
+          });
+        }
+        r3.appendChild(bTrust);
+
+        const bMore = document.createElement('button');
+        bMore.type = 'button';
+        bMore.className = 'dc-ico more';
+        bMore.textContent = '···';
+        bMore.title = d.tip_more;
+        bMore.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (morePopDevId === dev.id && !$('devMorePop').classList.contains('hidden')) {
+            closeDevMorePop();
+          } else {
+            openDevMorePop(dev, bMore);
+          }
+        });
+        r3.appendChild(bMore);
+      } else {
+        const bWake = document.createElement('button');
+        bWake.type = 'button';
+        bWake.className = 'dc-primary wake';
+        bWake.textContent = `⚡ ${d.btn_card_wake}`;
+        bWake.disabled = !dev.can_wake;
+        bWake.title = dev.can_wake ? d.wake_laptop_desc : d.tip_no_wol;
+        bWake.addEventListener('click', (e) => {
+          e.stopPropagation();
+          send({ cmd: 'wake_device', id: dev.id });
+        });
+        r3.appendChild(bWake);
+
+        const bTrust = document.createElement('button');
+        bTrust.type = 'button';
+        bTrust.className = 'dc-ico' + (dev.trusted_reverse ? ' is-on-green' : '');
+        bTrust.textContent = '🛡';
+        // Offline device cannot newly issue trust_token; already-trusted can be revoked anytime!
+        if (!dev.trusted_reverse) {
+          bTrust.disabled = true;
+          bTrust.title = d.tip_trust_offline;
+        } else {
+          bTrust.title = d.tip_trust_off;
+          bTrust.addEventListener('click', (e) => {
+            e.stopPropagation();
+            send({ cmd: 'update_device_profile', id: dev.id, trusted_reverse: false });
+          });
+        }
+        r3.appendChild(bTrust);
+
+        const bDel = document.createElement('button');
+        bDel.type = 'button';
+        bDel.className = 'dc-ico more danger';
+        bDel.textContent = '✕';
+        bDel.title = d.tip_remove;
+        bDel.addEventListener('click', (e) => {
+          e.stopPropagation();
+          send({ cmd: 'forget_device', id: dev.id });
+        });
+        r3.appendChild(bDel);
+      }
+
+      card.appendChild(r1);
+      card.appendChild(r2);
+      card.appendChild(r3);
+      wall.appendChild(card);
+    }
+
+    if (filtered.length <= 1) {
+      const guide = document.createElement('div');
+      guide.className = 'dev-guide-card';
+      const h4 = document.createElement('h4');
+      h4.textContent = d.guide_title;
+      const p = document.createElement('p');
+      p.textContent = d.guide_desc;
+      guide.appendChild(h4);
+      guide.appendChild(p);
+      wall.appendChild(guide);
+    }
+
+    // Bottom drop target selector
+    const sel = $('selDropTarget');
+    sel.innerHTML = '';
+    if (onlineDevs.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = isEn ? 'No online laptop' : '暂无在线笔记本';
+      sel.appendChild(opt);
+      sel.disabled = true;
+      $('btnPickFiles').disabled = true;
+    } else {
+      sel.disabled = false;
+      $('btnPickFiles').disabled = false;
+      const preferred = onlineDevs.some((x) => x.id === state.drop_target_id)
+        ? state.drop_target_id
+        : (onlineDevs.find((x) => x.active) || onlineDevs[0]).id;
+      for (const dev of onlineDevs) {
+        const opt = document.createElement('option');
+        opt.value = dev.id;
+        opt.textContent = `${dev.is_wan ? '🌐 ' : '💻 '}${dev.display}`;
+        opt.selected = dev.id === preferred;
+        sel.appendChild(opt);
+      }
+    }
+  }
+
+  function renderClientReverse() {
+    const d = dict();
+    const isEn = state.lang === 'en';
+    if (state.mode !== 'client') return;
+    const rev = getReverse();
+    const card = $('revClientCard');
+    card.classList.remove('is-pending', 'is-active');
+    const elapsed = elapsedSinceSyncSec();
+
+    // Last event feedback banner
+    const banner = $('revClientBanner');
+    const ev = rev.last_event;
+    const evSig = ev ? `${ev.reason || ''}:${ev.device_name || ''}:${ev.cooldown_sec || 0}` : '';
+    let coolLeft = ev ? Math.max(0, Number(ev.cooldown_sec || 0) - elapsed) : 0;
+    if (ev && ev.reason && evSig !== dismissedEventSig && rev.state === 'idle') {
+      let msg = (d.reasons && d.reasons[ev.reason]) || ev.reason;
+      if (coolLeft > 0) {
+        msg += isEn ? ` (${coolLeft}s)` : `（剩余 ${coolLeft} 秒）`;
+      }
+      $('revClientBannerTxt').textContent = msg;
+      banner.className = 'rc-banner' + (['rejected', 'wan_blocked', 'lockscreen_blocked', 'disabled', 'rate_limited'].includes(ev.reason) ? ' err' : '');
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+
+    const hostName = rev.host_name || (isEn ? 'Desktop Host' : '主控台式机');
+    $('rcTrustBadge').classList.toggle('hidden', !rev.host_connected || !rev.host_trusted_self);
+
+    if (rev.state === 'pending' && rev.pending) {
+      card.classList.add('is-pending');
+      $('rcIdlePane').classList.add('hidden');
+      $('rcPendingPane').classList.remove('hidden');
+      $('rcActivePane').classList.add('hidden');
+      const total = Math.max(1, Number(rev.pending.total_timeout_sec || 30));
+      const left = Math.max(0, Number(rev.pending.expires_in_sec || 0) - elapsed);
+      const modeLbl = rev.pending.mode === 'input_and_screen' ? d.rc_mode_screen : d.rc_mode_input;
+      $('rcHostSub').textContent = `${hostName} · ${modeLbl}`;
+      $('rcPendingTxt').textContent = isEn
+        ? `Waiting for ${hostName} to approve… ${left}s remaining`
+        : `等待 ${hostName} 批准… 剩余 ${left} 秒`;
+      $('rcPendingBar').style.width = `${Math.max(0, Math.min(100, Math.round((left / total) * 100)))}%`;
+      return;
+    }
+
+    if (rev.state === 'active' && rev.active) {
+      card.classList.add('is-active');
+      $('rcIdlePane').classList.add('hidden');
+      $('rcPendingPane').classList.add('hidden');
+      $('rcActivePane').classList.remove('hidden');
+      const act = rev.active;
+      const isScreen = act.mode === 'input_and_screen';
+      const rem = act.remaining_sec !== null && act.remaining_sec !== undefined
+        ? Math.max(0, Number(act.remaining_sec) - elapsed)
+        : null;
+      const remTxt = rem !== null ? ` · ${fmtMmSs(rem)}` : '';
+      $('rcHostSub').textContent = `${isEn ? 'Controlling' : '正在反控'} ${hostName}${remTxt}`;
+      if (isScreen) {
+        $('rcActiveTxt').textContent = isEn
+          ? `Desktop Viewer active (${act.monitor_count || 1} display(s)) · Press Ctrl+Alt+Q or click Return to release.`
+          : `台式机桌面窗口已就绪（共 ${act.monitor_count || 1} 屏）· 可随时点击右侧按钮或按 Ctrl+Alt+Q 归还控制权。`;
+        $('btnRevFocus').textContent = d.rc_btn_focus;
+      } else if (act.cursor_loc === 'on_client') {
+        $('rcActiveTxt').textContent = isEn
+          ? `Reverse lease paused (cursor on this laptop) · Push edge or press ScrollLock to re-enter ${hostName}, Ctrl+Alt+Q to end.`
+          : `反控租约保持中（光标在本机）· 推边缘或按 ScrollLock 重新切入 ${hostName}，按 Ctrl+Alt+Q 彻底归还。`;
+        $('btnRevFocus').textContent = d.rc_btn_enter_host;
+      } else {
+        $('rcActiveTxt').textContent = isEn
+          ? `Controlling ${hostName} (Input Only) · Press ScrollLock to switch back locally, Ctrl+Alt+Q to return control.`
+          : `正在反控 ${hostName}（仅键鼠）· 按 ScrollLock 切回本机，按 Ctrl+Alt+Q 彻底归还控制权。`;
+        $('btnRevFocus').textContent = d.rc_btn_enter_host;
+      }
+      const uipi = $('rcUipiWarn');
+      if (act.uipi_warn) {
+        uipi.textContent = isEn
+          ? 'Desktop UAC Service not installed — elevated/admin windows cannot be controlled.'
+          : '台式机未安装系统服务，暂无法操作管理员 / UAC 弹窗。';
+        uipi.classList.remove('hidden');
+      } else {
+        uipi.classList.add('hidden');
+      }
+      return;
+    }
+
+    // Idle state
+    $('rcIdlePane').classList.remove('hidden');
+    $('rcPendingPane').classList.add('hidden');
+    $('rcActivePane').classList.add('hidden');
+
+    if (rev.self_is_wan) {
+      clientReqMode = 'input_and_screen';
+    }
+    $('btnRcModeInput').disabled = !!rev.self_is_wan;
+    $('btnRcModeInput').classList.toggle('active', clientReqMode === 'input_only');
+    $('btnRcModeScreen').classList.toggle('active', clientReqMode === 'input_and_screen');
+
+    let disabledReason = '';
+    if (!rev.host_connected) {
+      $('rcHostSub').textContent = isEn ? 'Waiting to connect to Desktop Host…' : '等待连接主控端台式机…';
+      disabledReason = isEn ? 'Connect to Desktop Host first' : '请先启动服务并连接到台式机';
+    } else if (!rev.host_reverse_capable) {
+      $('rcHostSub').textContent = `${hostName} · ${isEn ? 'Legacy Host' : '旧版台式机'}`;
+      disabledReason = d.reasons.unsupported;
+    } else if (rev.host_reverse_policy === 'disabled') {
+      $('rcHostSub').textContent = `${hostName} · ${isEn ? 'Reverse Off' : '已关闭反控'}`;
+      disabledReason = d.reasons.disabled;
+    } else if (rev.self_is_wan && !rev.host_wan_allowed) {
+      $('rcHostSub').textContent = `${hostName} · WAN`;
+      disabledReason = d.reasons.wan_blocked;
+    } else {
+      const netTxt = rev.self_is_wan ? 'WAN' : 'LAN';
+      $('rcHostSub').textContent = isEn ? `Connected: ${hostName} · ${netTxt}` : `已连主控端：${hostName} · ${netTxt}`;
+    }
+
+    if (disabledReason) {
+      $('rcModeHint').textContent = disabledReason;
+    } else if (rev.self_is_wan) {
+      $('rcModeHint').textContent = isEn
+        ? 'WAN laptops have no adjacent screen — Desktop viewing mode is selected automatically.'
+        : '公网笔记本无实体相邻屏幕，已自动选择「键鼠 + 台式机桌面」模式。';
+    } else if (clientReqMode === 'input_and_screen') {
+      $('rcModeHint').textContent = isEn
+        ? 'Opens a live hardware-accelerated Desktop window with audio & multi-monitor switch.'
+        : '自动打开 GPU 硬件加速台式机桌面窗口，支持声音回传与多屏切换。';
+    } else {
+      $('rcModeHint').textContent = isEn
+        ? 'Control adjacent Desktop directly with this laptop keyboard & mouse (zero video bandwidth).'
+        : '用笔记本键鼠无缝反向操控同桌台式机，零视频带宽占用。';
+    }
+
+    const reqBtn = $('btnRevRequest');
+    const canInstant = rev.host_trusted_self
+      && rev.host_reverse_policy === 'trusted_auto'
+      && (clientReqMode === 'input_only' || rev.host_trusted_scope === 'input_and_screen');
+    reqBtn.disabled = !!disabledReason || coolLeft > 0;
+    reqBtn.textContent = coolLeft > 0
+      ? (isEn ? `Retry in ${coolLeft}s` : `冷却中（${coolLeft} 秒后重试）`)
+      : (canInstant ? d.rc_btn_req_trust : d.rc_btn_req);
+  }
+
+  function renderTopology() {
+    const d = dict();
+    const isEn = state.lang === 'en';
+    const isServer = state.mode !== 'client';
+    $('topoWrap').classList.toggle('hidden', !isServer);
+    if (!isServer) return;
+
+    const devs = getDevices();
+    if (topoSelectedId && !devs.some((x) => x.id === topoSelectedId)) {
+      topoSelectedId = '';
+    }
+    if (!topoSelectedId && devs.length > 0) {
+      topoSelectedId = (devs.find((x) => x.active) || devs[0]).id;
+    }
+
+    const byEdge = { top: [], bottom: [], left: [], right: [] };
+    const unbound = [];
+    for (const dev of devs) {
+      if (!dev.is_wan && byEdge[dev.edge]) {
+        byEdge[dev.edge].push(dev);
+      } else {
+        unbound.push(dev);
+      }
+    }
+    for (const k of ['top', 'bottom', 'left', 'right']) {
+      byEdge[k].sort((a, b) => (a.edge_order - b.edge_order) || a.id.localeCompare(b.id));
+    }
+
+    const slotMap = [
+      ['top', 'topoSlotTop', isEn ? '+ Top' : '+ 绑定上边'],
+      ['bottom', 'topoSlotBottom', isEn ? '+ Bottom' : '+ 绑定下边'],
+      ['left', 'topoSlotLeft', isEn ? '+ Left' : '+ 绑定左边'],
+      ['right', 'topoSlotRight', isEn ? '+ Right' : '+ 绑定右边']
+    ];
+
+    for (const [edge, slotId, emptyLabel] of slotMap) {
+      const slot = $(slotId);
+      slot.innerHTML = '';
+      const arr = byEdge[edge];
+      slot.classList.toggle('has-devs', arr.length > 0);
+      if (arr.length === 0) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'topo-empty-btn';
+        b.textContent = emptyLabel;
+        b.addEventListener('click', () => {
+          const sel = devs.find((x) => x.id === topoSelectedId);
+          if (!sel) {
+            showToast(isEn ? 'Connect a LAN laptop first' : '请先接入局域网笔记本');
+            return;
+          }
+          if (sel.is_wan) {
+            showToast(isEn ? 'WAN laptops only support hotkeys (no screen edge)' : '公网设备仅支持快捷键切换，禁止绑定物理边缘');
+            return;
+          }
+          send({ cmd: 'update_device_profile', id: sel.id, edge, edge_order: 0 });
+        });
+        slot.appendChild(b);
+      } else {
+        arr.forEach((dev, idx) => {
+          const node = document.createElement('button');
+          node.type = 'button';
+          node.className = 'topo-node' + (dev.id === topoSelectedId ? ' selected' : '');
+          const nSpan = document.createElement('span');
+          nSpan.className = 'topo-node-name';
+          nSpan.textContent = arr.length >= 2 ? `${idx + 1}. ${dev.display}` : dev.display;
+          node.appendChild(nSpan);
+          if (dev.hotkey_slot >= 1 && dev.hotkey_slot <= 9) {
+            const hk = document.createElement('span');
+            hk.className = 'topo-node-hk';
+            hk.textContent = `^!${dev.hotkey_slot}`;
+            node.appendChild(hk);
+          }
+          node.addEventListener('click', () => {
+            topoSelectedId = dev.id;
+            renderTopology();
+          });
+          slot.appendChild(node);
+        });
+      }
+    }
+
+    // Tray for unbound / WAN laptops
+    const tray = $('topoTray');
+    tray.innerHTML = '';
+    const lbl = document.createElement('span');
+    lbl.textContent = isEn ? 'Unbound / WAN:' : '未绑边缘 / 公网：';
+    tray.appendChild(lbl);
+    if (unbound.length === 0) {
+      const none = document.createElement('span');
+      none.textContent = isEn ? 'None' : '无';
+      tray.appendChild(none);
+    } else {
+      for (const dev of unbound) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'topo-chip' + (dev.id === topoSelectedId ? ' selected' : '');
+        const hkTxt = (dev.hotkey_slot >= 1 && dev.hotkey_slot <= 9) ? ` ^!${dev.hotkey_slot}` : '';
+        chip.textContent = `${dev.is_wan ? '🌐 ' : '💻 '}${dev.display}${hkTxt}`;
+        chip.addEventListener('click', () => {
+          topoSelectedId = dev.id;
+          renderTopology();
+        });
+        tray.appendChild(chip);
+      }
+    }
+
+    // Inline 44px hot-edit bar
+    const ed = $('topoEditor');
+    const cur = devs.find((x) => x.id === topoSelectedId);
+    if (!cur) {
+      ed.classList.add('hidden');
+      return;
+    }
+    ed.classList.remove('hidden');
+    $('teDevName').textContent = cur.display;
+
+    const eSel = $('teEdge');
+    if (cur.is_wan) {
+      eSel.innerHTML = `<option value="none">${isEn ? 'Key Only (WAN)' : '仅热键（公网禁边缘）'}</option>`;
+      eSel.value = 'none';
+      eSel.disabled = true;
+    } else {
+      eSel.disabled = false;
+      eSel.innerHTML = [
+        ['none', isEn ? 'No Edge' : '不绑边缘'],
+        ['left', isEn ? 'Left Edge' : '← 左侧边缘'],
+        ['right', isEn ? 'Right Edge' : '→ 右侧边缘'],
+        ['top', isEn ? 'Top Edge' : '↑ 上侧边缘'],
+        ['bottom', isEn ? 'Bottom Edge' : '↓ 下侧边缘']
+      ].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+      eSel.value = cur.edge || 'none';
+    }
+
+    const oSel = $('teOrder');
+    const sameEdge = (!cur.is_wan && byEdge[cur.edge]) ? byEdge[cur.edge] : [];
+    if (sameEdge.length >= 2) {
+      oSel.classList.remove('hidden');
+      oSel.innerHTML = sameEdge.map((_, i) =>
+        `<option value="${i}">${isEn ? `Seg ${i + 1}/${sameEdge.length}` : `第 ${i + 1}/${sameEdge.length} 段`}</option>`
+      ).join('');
+      oSel.value = String(Math.min(cur.edge_order, sameEdge.length - 1));
+    } else {
+      oSel.classList.add('hidden');
+    }
+
+    const hkSel = $('teHotkey');
+    let hkHtml = `<option value="0">${isEn ? 'No Hotkey' : '未绑快捷键'}</option>`;
+    for (let slot = 1; slot <= 9; slot++) {
+      const owner = devs.find((x) => x.hotkey_slot === slot && x.id !== cur.id);
+      const suffix = owner ? ` (${owner.display})` : '';
+      hkHtml += `<option value="${slot}">Ctrl+Alt+${slot}${suffix}</option>`;
+    }
+    hkSel.innerHTML = hkHtml;
+    hkSel.value = String(cur.hotkey_slot || 0);
+  }
+
+  function renderReversePolicy() {
+    const isEn = state.lang === 'en';
+    const isServer = state.mode !== 'client';
+    const s = state.settings;
+    const pol = s.reverse_policy || 'ask_always';
+
+    document.querySelectorAll('#segRevPolicy .pol-opt').forEach((b) => {
+      b.classList.toggle('active', b.dataset.pol === pol);
+      b.disabled = !isServer;
+    });
+    $('cfgRevAllowWan').checked = !!s.reverse_allow_wan;
+    $('cfgRevAllowWan').disabled = !isServer || pol === 'disabled';
+
+    const svcOk = state.service_state === 'running';
+    $('cfgRevLockscreen').checked = !!s.allow_trusted_on_lockscreen;
+    $('cfgRevLockscreen').disabled = !isServer || pol !== 'trusted_auto';
+    $('revLockDesc').textContent = (!svcOk && pol === 'trusted_auto')
+      ? (isEn ? 'Install LocalSystem UAC Service in Startup & System to enable lockscreen input' : '请先在「启动与系统」安装 UAC 系统服务，方可支持锁屏界面操控')
+      : dict().rev_lock_desc;
+
+    $('cfgRevShake').checked = s.reverse_shake_reclaim !== false;
+    $('cfgRevShake').disabled = !isServer;
+
+    const toInp = $('cfgRevTimeout');
+    if (document.activeElement !== toInp) {
+      toInp.value = String(s.reverse_req_timeout_s || 30);
+    }
+    toInp.disabled = !isServer;
+
+    // Trusted devices management list
+    const trusted = isServer ? getDevices().filter((x) => x.trusted_reverse) : [];
+    $('trustedListCap').classList.toggle('hidden', trusted.length === 0);
+    const grp = $('trustedListGroup');
+    grp.classList.toggle('hidden', trusted.length === 0);
+    grp.innerHTML = '';
+    for (const dev of trusted) {
+      const row = document.createElement('div');
+      row.className = 'trust-row';
+      const info = document.createElement('div');
+      info.className = 's-info';
+      const tt = document.createElement('div');
+      tt.className = 's-title';
+      tt.textContent = `${dev.display} (${dev.online ? (isEn ? 'Online' : '在线') : (isEn ? 'Offline' : '离线')})`;
+      info.appendChild(tt);
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 's-ctrl';
+      const scSel = document.createElement('select');
+      scSel.className = 'te-sel';
+      scSel.innerHTML = [
+        ['input_only', isEn ? 'Input Only' : '仅键鼠'],
+        ['input_and_screen', isEn ? 'Input + Desktop' : '含桌面与声音']
+      ].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+      scSel.value = dev.trusted_reverse_scope || 'input_only';
+      scSel.addEventListener('change', (e) => {
+        send({
+          cmd: 'update_device_profile',
+          id: dev.id,
+          trusted_reverse: true,
+          trusted_reverse_scope: e.target.value
+        });
+      });
+
+      const bRev = document.createElement('button');
+      bRev.type = 'button';
+      bRev.className = 'btn-sm danger';
+      bRev.style.height = '27px';
+      bRev.textContent = isEn ? 'Revoke' : '撤销信任';
+      bRev.addEventListener('click', () => {
+        send({ cmd: 'update_device_profile', id: dev.id, trusted_reverse: false });
+      });
+
+      ctrl.appendChild(scSel);
+      ctrl.appendChild(bRev);
+      row.appendChild(info);
+      row.appendChild(ctrl);
+      grp.appendChild(row);
+    }
+  }
+
+  function renderApprovalModal() {
+    const d = dict();
+    const isEn = state.lang === 'en';
+    const rev = getReverse();
+    const backdrop = $('revModalBackdrop');
+    const show = state.mode !== 'client' && rev.state === 'pending' && !!rev.pending;
+    backdrop.classList.toggle('hidden', !show);
+    if (!show) {
+      lastPromptReqId = null;
+      timedMenuOpen = false;
+      return;
+    }
+
+    const p = rev.pending;
+    const elapsed = elapsedSinceSyncSec();
+    const total = Math.max(1, Number(p.total_timeout_sec || 30));
+    const left = Math.max(0, Number(p.expires_in_sec || 0) - elapsed);
+
+    $('rmTimer').textContent = isEn ? `${left}s left` : `剩余 ${left}s`;
+    $('rmProgBar').style.width = `${Math.max(0, Math.min(100, Math.round((left / total) * 100)))}%`;
+    $('rmWanWarn').classList.toggle('hidden', !p.is_wan);
+    $('rmDevName').textContent = p.requester_name || p.requester_id || '-';
+    $('rmDevPeer').textContent = `${p.requester_peer || '-'} (${p.is_wan ? 'WAN' : 'LAN'})`;
+    $('rmDevMode').textContent = p.mode === 'input_and_screen' ? d.rc_mode_screen : d.rc_mode_input;
+    $('rmAllowScreenWrap').classList.toggle('hidden', p.mode !== 'input_and_screen');
+    $('rmTimedRow').classList.toggle('hidden', !timedMenuOpen);
+
+    if (lastPromptReqId !== p.request_id) {
+      lastPromptReqId = p.request_id;
+      timedMenuOpen = false;
+      $('chkRmAllowScreen').checked = true;
+      $('rmTimedRow').classList.add('hidden');
+      // Safety invariant: default focus MUST land on Reject (never Approve!)
+      setTimeout(() => {
+        if (!$('revModalBackdrop').classList.contains('hidden')) {
+          $('btnRevReject').focus();
+        }
+      }, 0);
+    }
+  }
+
+  function render() {
+    const d = dict();
+    applyI18n();
+
+    $('verLabel').textContent = 'v' + state.version;
+
+    // Navigation & Active Pane
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.nav === state.page);
+    });
+    document.querySelectorAll('.pane-view').forEach((v) => {
+      v.classList.toggle('active', v.id === 'view-' + state.page);
+    });
+    const pair = d.titles[state.page] || d.titles.overview;
+    $('paneTitle').textContent = pair[0];
+    $('paneSub').textContent = pair[1];
+
+    // Sidebar status card (supports data-level="reverse" 1-click revoke!)
+    const devs = getDevices();
+    const rev = getReverse();
+    const isServer = state.mode !== 'client';
+    const isRevActive = rev.state === 'active' && !!rev.active;
+    const effLevel = (isServer && isRevActive) ? 'reverse' : (state.status_level || 'idle');
+    $('statusCard').setAttribute('data-level', effLevel);
+    if (isServer && isRevActive) {
+      const cn = rev.active.controller_name || 'Laptop';
+      $('statusText').textContent = state.lang === 'en' ? `Controlled by ${cn}` : `正在被 ${cn} 反控`;
+      $('statusSub').textContent = state.lang === 'en' ? 'ScrollLock / Click to end' : 'ScrollLock / 点此收回';
+    } else {
+      $('statusText').textContent = state.status_text || '';
+      const activeDev = devs.find((x) => x.active && x.online) || devs.find((x) => x.online);
+      if (isServer && activeDev) {
+        const net = activeDev.is_wan ? (state.lang === 'en' ? 'WAN' : '公网') : (state.lang === 'en' ? 'LAN' : '局域网');
+        $('statusSub').textContent = `${activeDev.display} · ${net}`;
+      } else if (!isServer && rev.host_connected) {
+        $('statusSub').textContent = `${rev.host_name || 'Host'} · ${rev.self_is_wan ? 'WAN' : 'LAN'}`;
+      } else if (state.running) {
+        $('statusSub').textContent = d.sub_listening;
+      } else {
+        $('statusSub').textContent = d.sub_wait;
+      }
+    }
+
+    // Sidebar CTA button
+    const btnStart = $('btnStartStop');
+    btnStart.classList.toggle('running', !!state.running);
+    $('startStopIcon').innerHTML = state.running ? ICON_STOP : ICON_PLAY;
+    $('startStopLabel').textContent = state.running ? d.stop_service : d.start_service;
+
+    // Role switch
+    $('btnRoleServer').classList.toggle('active', isServer);
+    $('btnRoleClient').classList.toggle('active', !isServer);
+    $('btnRoleServer').disabled = state.running;
+    $('btnRoleClient').disabled = state.running;
+
+    // Local IP displays (Host compact bar + Client card)
+    const ipTxt = state.local_ip_primary || d.no_ip;
+    const portTxt = ':' + (state.settings.port || 24810);
+    $('ipPrimaryHost').textContent = ipTxt;
+    $('portChipHost').textContent = portTxt;
+    $('ipPrimary').textContent = ipTxt;
+    $('portChip').textContent = portTxt;
+    $('ipExtra').textContent = state.local_ip_extra || d.ip_default_meta;
+
+    // Host vs Client overview layout
+    $('hostStrip').classList.toggle('hidden', !isServer);
+    $('wallHd').classList.toggle('hidden', !isServer);
+    $('devWall').classList.toggle('hidden', !isServer);
+    $('clientInfoGrid').classList.toggle('hidden', isServer);
+    $('revClientCard').classList.toggle('hidden', isServer);
+    $('selDropTarget').classList.toggle('hidden', !isServer);
+    $('btnPickFiles').classList.toggle('hidden', !isServer);
+    $('dropStripText').textContent = isServer ? d.drop_strip_host_short : d.drop_strip_client;
+    $('dropStripIco').innerHTML = isServer ? ICON_UPLOAD : ICON_DOC;
+
+    // Client status card
+    const svcRun = state.service_state === 'running';
+    $('clientStatusBox').classList.toggle('svc-on', svcRun);
+    $('clientStatusBox').textContent = svcRun ? d.client_hint_svc : d.client_hint_normal;
+
+    // Lock banners & settings enablement (topology & reverse policy stay live!)
+    const locked = !!state.running;
+    document.querySelectorAll('[data-lock-banner]').forEach((el) => {
+      el.classList.toggle('hidden', !locked);
+    });
+    $('cfgEdge').disabled = locked || !isServer;
+    $('cfgPrimaryOnly').disabled = locked || !isServer;
+    $('cfgBarrier').disabled = locked;
+    $('cfgServerIp').disabled = locked || isServer;
+    $('cfgSpeed').disabled = locked || isServer;
+    $('cfgRelative').disabled = locked || isServer;
+    $('cfgDeviceName').disabled = locked || isServer;
+    $('cfgSecret').disabled = locked;
+    $('btnGenSecret').disabled = locked || !isServer;
+    $('cfgPort').disabled = locked;
+    $('cfgQuality').disabled = !isServer;
+    $('wrapQuality').classList.toggle('is-locked', !isServer);
+    $('cfgWakeMac').disabled = !isServer;
+    $('cfgMobileEnabled').disabled = locked || !isServer;
+    $('cfgMobilePort').disabled = locked || !isServer;
+    $('cfgWanHost').disabled = locked || !isServer;
+    $('btnCopyMobileUrl').disabled = !isServer;
+    $('cfgVoiceMode').disabled = !isServer;
+    $('wrapVoiceMode').classList.toggle('is-locked', !isServer);
+    $('cfgClipboard').disabled = locked;
+    $('cfgUdp').disabled = locked;
+
+    // On-demand PC offline ASR voice pack status & progress
+    const ap = state.asr_pack || { installed: false, downloading: false, percent: 0, downloaded_mb: 0, total_mb: 241, installed_mb: 0, stage: '', error: '' };
+    const pill = $('asrStatusPill');
+    const btnAsr = $('btnAsrAction');
+    const descAsr = $('asrPackDesc');
+    const progWrap = $('asrProgWrap');
+    const progBar = $('asrProgBar');
+    btnAsr.disabled = !isServer;
+    if (ap.downloading) {
+      const pct = Math.max(0, Math.min(100, Number(ap.percent) || 0));
+      pill.textContent = pct + '%';
+      pill.className = 'meta-badge info';
+      btnAsr.textContent = d.asr_btn_cancel;
+      btnAsr.className = 'btn-sm danger';
+      progWrap.classList.remove('hidden');
+      progBar.style.width = pct + '%';
+      const stageZh = ap.stage === 'tokens' ? '词表' : (ap.stage === 'runtime' ? 'ONNX 运行库' : (ap.stage === 'verify' ? 'SHA-256 校验中' : 'SenseVoice 模型'));
+      const stageEn = ap.stage === 'tokens' ? 'tokens' : (ap.stage === 'runtime' ? 'ONNX Runtime' : (ap.stage === 'verify' ? 'verifying SHA-256' : 'SenseVoice model'));
+      descAsr.textContent = state.lang === 'en'
+        ? `Downloading ${stageEn}… ${ap.downloaded_mb || 0} / ${ap.total_mb || 241} MB (${pct}%)`
+        : `正在下载 ${stageZh}… ${ap.downloaded_mb || 0} / ${ap.total_mb || 241} MB（${pct}%）`;
+    } else if (ap.installed) {
+      const mb = ap.installed_mb || 244;
+      pill.textContent = d.asr_pill_ready;
+      pill.className = 'meta-badge ok';
+      btnAsr.textContent = d.asr_btn_remove;
+      btnAsr.className = 'btn-sm danger';
+      progWrap.classList.add('hidden');
+      descAsr.textContent = state.lang === 'en'
+        ? `Installed · ${mb} MB · Local offline zh/en ASR`
+        : `已安装 · 占用 ${mb} MB，纯本地离线中英识别`;
+    } else {
+      pill.textContent = d.asr_pill_none;
+      pill.className = 'meta-badge';
+      btnAsr.textContent = d.asr_btn_download;
+      btnAsr.className = 'btn-sm blue';
+      progWrap.classList.add('hidden');
+      descAsr.textContent = ap.error
+        ? (state.lang === 'en' ? `Last download failed: ${ap.error}` : `上次下载失败：${ap.error}`)
+        : d.asr_desc_none;
+    }
+
+    // Admin & Service badges
+    $('btnAdmin').disabled = !!state.is_elevated;
+    $('btnAdmin').textContent = state.is_elevated ? d.is_admin : d.run_admin;
+    const svcInstalled = state.service_state !== 'not_installed';
+    $('btnService').textContent = svcInstalled ? d.uninstall_service : d.install_service;
+    $('btnService').className = 'btn-sm ' + (svcInstalled ? 'danger' : 'blue');
+
+    document.querySelectorAll('[data-badge-admin]').forEach((el) => {
+      el.textContent = state.is_elevated ? d.badge_admin_on : d.badge_admin_off;
+      el.className = 'meta-badge' + (state.is_elevated ? ' ok' : '');
+    });
+    document.querySelectorAll('[data-badge-svc]').forEach((el) => {
+      el.textContent = state.service_state === 'running'
+        ? d.badge_svc_run
+        : (state.service_state === 'stopped' ? d.badge_svc_stop : d.badge_svc_none);
+      el.className = 'meta-badge' + (state.service_state === 'running' ? ' ok' : '');
+    });
+
+    if (isServer) renderDeviceWall();
+    renderClientReverse();
+    renderTopology();
+    renderReversePolicy();
+    renderApprovalModal();
+    syncReverseTicker();
+    renderLogs();
+    renderPhones();
+  }
+
+  function renderPhones() {
+    const d = dict();
+    const isEn = state.lang === 'en';
+    const phones = Array.isArray(phoneState.phones) ? phoneState.phones : [];
+    const pill = $('phoneAdbPill');
+    pill.textContent = phoneState.adb_ready ? d.phone_adb_ok : d.phone_adb_missing;
+    pill.className = 'adb-pill' + (phoneState.adb_ready ? '' : ' missing');
+
+    const navCnt = $('navPhoneCount');
+    navCnt.textContent = String(phones.length);
+    navCnt.classList.toggle('hidden', phones.length === 0);
+
+    const btnScan = $('btnScanPhones');
+    btnScan.disabled = !!phoneState.scanning;
+    btnScan.textContent = phoneState.scanning ? d.phone_scanning_btn : d.phone_scan_btn;
+
+    const sum = $('phoneScanSummary');
+    if (phoneState.scanning) {
+      sum.textContent = isEn
+        ? 'Scanning LAN mDNS wireless debugging & port 5555…'
+        : '正在扫描局域网 mDNS 无线调试与 5555 端口…';
+    } else if (phoneState.last_error) {
+      sum.textContent = phoneState.last_error;
+    } else if (phones.length > 0) {
+      sum.textContent = isEn
+        ? `Found ${phones.length} phone(s) on LAN`
+        : `发现 ${phones.length} 台可用手机`;
+    } else {
+      sum.textContent = isEn
+        ? 'Click Scan to discover LAN Wi-Fi phones'
+        : '点击扫描发现局域网可用 Wi-Fi 手机';
+    }
+
+    $('phoneManualCard').classList.toggle('hidden', !phoneManualOpen);
+    $('pmTabConnect').classList.toggle('active', phoneManualTab === 'connect');
+    $('pmTabPair').classList.toggle('active', phoneManualTab === 'pair');
+    $('pmConnectRow').classList.toggle('hidden', phoneManualTab !== 'connect');
+    $('pmPairRow').classList.toggle('hidden', phoneManualTab !== 'pair');
+
+    const list = $('phoneList');
+    list.innerHTML = '';
+    if (phones.length === 0) {
+      const em = document.createElement('div');
+      em.className = 'phone-empty';
+      const h4 = document.createElement('h4');
+      h4.textContent = d.phone_empty_title;
+      const p = document.createElement('p');
+      p.textContent = d.phone_empty_desc;
+      em.appendChild(h4);
+      em.appendChild(p);
+      list.appendChild(em);
+      return;
+    }
+
+    for (const dev of phones) {
+      const card = document.createElement('div');
+      const isOnline = !!dev.connected;
+      const isPair = dev.kind === 'mdns_pairing';
+      card.className = 'phone-card' + (isOnline ? ' is-online' : '');
+
+      const left = document.createElement('div');
+      left.className = 'pc-left';
+
+      const ico = document.createElement('div');
+      ico.className = 'pc-ico ' + (isOnline ? 'online' : (isPair ? 'pair' : 'wifi'));
+      ico.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>';
+
+      const meta = document.createElement('div');
+      meta.className = 'pc-meta';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'pc-name-row';
+      const nm = document.createElement('span');
+      nm.className = 'pc-name';
+      nm.textContent = dev.name || dev.endpoint;
+
+      const tag = document.createElement('span');
+      if (dev.direct_wifi) {
+        tag.className = 'pc-tag green';
+        tag.textContent = d.phone_tag_direct;
+      } else if (dev.kind === 'connected_wifi') {
+        tag.className = 'pc-tag green';
+        tag.textContent = d.phone_tag_wifi;
+      } else if (dev.kind === 'connected_usb') {
+        tag.className = 'pc-tag';
+        tag.textContent = d.phone_tag_usb;
+      } else if (dev.kind === 'mdns_connect') {
+        tag.className = 'pc-tag blue';
+        tag.textContent = d.phone_tag_mdns;
+      } else if (dev.kind === 'tcp_5555') {
+        tag.className = 'pc-tag blue';
+        tag.textContent = d.phone_tag_5555;
+      } else if (dev.kind === 'saved_online') {
+        tag.className = 'pc-tag blue';
+        tag.textContent = d.phone_tag_saved;
+      } else {
+        tag.className = 'pc-tag amber';
+        tag.textContent = d.phone_tag_pair;
+      }
+
+      nameRow.appendChild(nm);
+      nameRow.appendChild(tag);
+
+      const sub = document.createElement('div');
+      sub.className = 'pc-sub';
+      sub.textContent = dev.kind === 'connected_usb' && dev.ip
+        ? `${dev.endpoint}  ·  Wi-Fi ${dev.ip}`
+        : dev.endpoint;
+
+      meta.appendChild(nameRow);
+      meta.appendChild(sub);
+      left.appendChild(ico);
+      left.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'pc-actions';
+
+      if (dev.kind === 'connected_wifi') {
+        const bCtrl = document.createElement('button');
+        bCtrl.type = 'button';
+        bCtrl.className = 'btn-sm blue';
+        bCtrl.textContent = d.phone_btn_control;
+        bCtrl.addEventListener('click', () => send({ cmd: 'phone_open', id: dev.id }));
+        actions.appendChild(bCtrl);
+
+        const bDisc = document.createElement('button');
+        bDisc.type = 'button';
+        bDisc.className = 'btn-sm';
+        bDisc.textContent = d.phone_btn_disconnect;
+        bDisc.addEventListener('click', () => send({ cmd: 'phone_disconnect', endpoint: dev.endpoint }));
+        actions.appendChild(bDisc);
+      } else if (dev.kind === 'connected_usb') {
+        const bWifi = document.createElement('button');
+        bWifi.type = 'button';
+        bWifi.className = 'btn-sm blue';
+        bWifi.textContent = d.phone_btn_usb_wifi;
+        bWifi.addEventListener('click', () => send({ cmd: 'phone_usb_to_wifi', serial: dev.endpoint }));
+        actions.appendChild(bWifi);
+
+        const bCtrl = document.createElement('button');
+        bCtrl.type = 'button';
+        bCtrl.className = 'btn-sm';
+        bCtrl.textContent = d.phone_btn_control;
+        bCtrl.addEventListener('click', () => send({ cmd: 'phone_open', id: dev.id }));
+        actions.appendChild(bCtrl);
+      } else if (isPair) {
+        const bPair = document.createElement('button');
+        bPair.type = 'button';
+        bPair.className = 'btn-sm blue';
+        bPair.textContent = d.phone_btn_fill_pair;
+        bPair.addEventListener('click', () => {
+          phoneManualOpen = true;
+          phoneManualTab = 'pair';
+          $('inpPairEp').value = dev.endpoint;
+          renderPhones();
+          $('inpPairCode').focus();
+        });
+        actions.appendChild(bPair);
+      } else {
+        const bConn = document.createElement('button');
+        bConn.type = 'button';
+        bConn.className = 'btn-sm blue';
+        bConn.textContent = d.phone_btn_connect_ctrl;
+        bConn.addEventListener('click', () => send({ cmd: 'phone_connect', endpoint: dev.endpoint, open: true }));
+        actions.appendChild(bConn);
+      }
+
+      card.appendChild(left);
+      card.appendChild(actions);
+      list.appendChild(card);
+    }
+  }
+
+  function collectSettingsPayload() {
+    return {
+      cmd: 'save_settings',
+      edge: Number($('cfgEdge').value) || 0,
+      barrier: $('cfgBarrier').value.trim(),
+      primary_only: $('cfgPrimaryOnly').checked,
+      server_ip: $('cfgServerIp').value.trim(),
+      speed: $('cfgSpeed').value.trim(),
+      relative_mode: $('cfgRelative').checked,
+      device_name: $('cfgDeviceName').value.trim(),
+      secret: $('cfgSecret').value.trim(),
+      port: $('cfgPort').value.trim(),
+      remote_quality: Number($('cfgQuality').value) || 0,
+      wake_mac: $('cfgWakeMac').value.trim(),
+      mobile_enabled: $('cfgMobileEnabled').checked,
+      mobile_port: $('cfgMobilePort').value.trim(),
+      wan_host: $('cfgWanHost').value.trim(),
+      voice_asr_mode: Number($('cfgVoiceMode').value) || 0,
+      clipboard_sync: $('cfgClipboard').checked,
+      udp_fast_path: $('cfgUdp').checked,
+      minimize_to_tray: $('cfgTray').checked,
+      auto_start: $('cfgAutoStart').checked,
+      boot_start: $('cfgBootStart').checked
+    };
+  }
+
+  function switchPage(page, fromUser) {
+    closeDevMorePop();
+    state.page = page;
+    render();
+    if (fromUser) {
+      send({ cmd: 'ui_nav_user', page });
+    }
+    if (page === 'phone') {
+      send({ cmd: 'phone_scan' });
+    }
+  }
+
+  function pushReversePolicyHot() {
+    const rawTo = parseInt($('cfgRevTimeout').value.trim(), 10);
+    const timeout = Number.isFinite(rawTo) ? Math.max(10, Math.min(120, rawTo)) : 30;
+    state.settings.reverse_req_timeout_s = timeout;
+    $('cfgRevTimeout').value = String(timeout);
+    send({
+      cmd: 'save_reverse_policy',
+      reverse_policy: state.settings.reverse_policy || 'ask_always',
+      reverse_allow_wan: !!state.settings.reverse_allow_wan,
+      allow_trusted_on_lockscreen: !!state.settings.allow_trusted_on_lockscreen,
+      reverse_shake_reclaim: state.settings.reverse_shake_reclaim !== false,
+      reverse_req_timeout_s: timeout
+    });
+  }
+
+  function submitApproval(decision, durationMin) {
+    const rev = getReverse();
+    if (!rev.pending) return;
+    const p = rev.pending;
+    const grantedMode = (p.mode === 'input_and_screen' && $('chkRmAllowScreen').checked)
+      ? 'input_and_screen'
+      : 'input_only';
+    const payload = {
+      cmd: 'reverse_decide',
+      request_id: p.request_id,
+      decision,
+      granted_mode: grantedMode
+    };
+    if (decision === 'approve_timed') {
+      payload.duration_min = durationMin || 30;
+    } else if (decision === 'approve_trust') {
+      payload.trust_scope = grantedMode;
+    }
+    timedMenuOpen = false;
+    send(payload);
+  }
+
+  // ==================== Event Bindings ====================
+  [$('dragHeader'), $('dragBrand')].forEach((el) => {
+    el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button, input, select')) return;
+      e.preventDefault();
+      send({ cmd: 'drag' });
+    });
+  });
+
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    btn.addEventListener('click', () => switchPage(btn.dataset.nav, true));
+  });
+  $('btnJumpLogs').addEventListener('click', () => switchPage('logs', true));
+  $('btnQuickPhone').addEventListener('click', () => switchPage('phone', true));
+  $('btnQuickTopo').addEventListener('click', () => switchPage('screen', true));
+
+  $('statusCard').addEventListener('click', () => {
+    if ($('statusCard').getAttribute('data-level') === 'reverse') {
+      send({ cmd: 'reverse_revoke' });
+    }
+  });
+
+  $('btnMin').addEventListener('click', () => send({ cmd: 'minimize' }));
+  $('btnClose').addEventListener('click', () => send({ cmd: 'close' }));
+  $('btnLangZh').addEventListener('click', () => {
+    if (state.lang !== 'zh') send({ cmd: 'set_lang', lang: 'zh' });
+  });
+  $('btnLangEn').addEventListener('click', () => {
+    if (state.lang !== 'en') send({ cmd: 'set_lang', lang: 'en' });
+  });
+
+  $('btnRoleServer').addEventListener('click', () => {
+    if (!state.running && state.mode !== 'server') {
+      state.mode = 'server';
+      render();
+      send({ cmd: 'set_role', mode: 'server' });
+    }
+  });
+  $('btnRoleClient').addEventListener('click', () => {
+    if (!state.running && state.mode !== 'client') {
+      state.mode = 'client';
+      render();
+      send({ cmd: 'set_role', mode: 'client' });
+    }
+  });
+
+  function triggerCopyIp(btn, labelEl) {
+    send({ cmd: 'copy_ip' });
+    btn.classList.add('success');
+    if (labelEl) labelEl.textContent = dict().copied;
+    else btn.textContent = dict().copied;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
+      btn.classList.remove('success');
+      if (labelEl) labelEl.textContent = dict().copy_ip;
+      else btn.textContent = dict().copy_ip;
+    }, 1500);
+  }
+  $('btnCopyIp').addEventListener('click', () => triggerCopyIp($('btnCopyIp'), $('copyIpLabel')));
+  $('btnCopyIpHost').addEventListener('click', () => triggerCopyIp($('btnCopyIpHost'), null));
+
+  document.querySelectorAll('.wf-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      wallFilter = btn.dataset.wf || 'all';
+      renderDeviceWall();
+    });
+  });
+
+  // Targeted file drop strip (WebView2 AdditionalObjects + native Browse fallback)
+  $('selDropTarget').addEventListener('change', (e) => {
+    const id = e.target.value || '';
+    state.drop_target_id = id;
+    if (id) send({ cmd: 'set_drop_target', id });
+  });
+  $('btnPickFiles').addEventListener('click', () => {
+    const id = $('selDropTarget').value || state.drop_target_id || '';
+    send({ cmd: 'pick_files_to_send', id });
+  });
+  $('dropStrip').addEventListener('dragover', (e) => {
+    if (state.mode === 'client') return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    $('dropStrip').classList.add('drag-over');
+  });
+  $('dropStrip').addEventListener('dragleave', () => $('dropStrip').classList.remove('drag-over'));
+  $('dropStrip').addEventListener('drop', (e) => {
+    if (state.mode === 'client') return;
+    e.preventDefault();
+    $('dropStrip').classList.remove('drag-over');
+    const id = $('selDropTarget').value || state.drop_target_id || '';
+    sendFilesDrop(id, e.dataTransfer && e.dataTransfer.files);
+  });
+
+  // Device card More popover bindings
+  $('btnDmpSaveAlias').addEventListener('click', () => {
+    if (!morePopDevId) return;
+    send({ cmd: 'update_device_profile', id: morePopDevId, alias: $('dmpAlias').value.trim() });
+    closeDevMorePop();
+  });
+  $('dmpAlias').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btnDmpSaveAlias').click();
+  });
+  $('dmpQuality').addEventListener('change', (e) => {
+    if (!morePopDevId) return;
+    send({ cmd: 'update_device_profile', id: morePopDevId, quality: e.target.value });
+  });
+  $('dmpAudio').addEventListener('change', (e) => {
+    if (!morePopDevId) return;
+    const v = e.target.value;
+    send({ cmd: 'update_device_profile', id: morePopDevId, audio: v === 'inherit' ? null : (v === 'on') });
+  });
+  $('btnDmpTopo').addEventListener('click', () => {
+    if (morePopDevId) topoSelectedId = morePopDevId;
+    closeDevMorePop();
+    switchPage('screen', true);
+  });
+  document.addEventListener('mousedown', (e) => {
+    const pop = $('devMorePop');
+    if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('.dc-ico.more')) {
+      closeDevMorePop();
+    }
+  });
+
+  // Client 4-state reverse control bindings
+  $('btnCloseRevBanner').addEventListener('click', () => {
+    const ev = getReverse().last_event;
+    if (ev) dismissedEventSig = `${ev.reason || ''}:${ev.device_name || ''}:${ev.cooldown_sec || 0}`;
+    $('revClientBanner').classList.add('hidden');
+  });
+  $('btnRcModeInput').addEventListener('click', () => {
+    if ($('btnRcModeInput').disabled) return;
+    clientReqMode = 'input_only';
+    renderClientReverse();
+  });
+  $('btnRcModeScreen').addEventListener('click', () => {
+    clientReqMode = 'input_and_screen';
+    renderClientReverse();
+  });
+  $('btnRevRequest').addEventListener('click', () => {
+    if ($('btnRevRequest').disabled) return;
+    dismissedEventSig = '';
+    send({ cmd: 'reverse_request', mode: clientReqMode });
+  });
+  $('btnRevCancel').addEventListener('click', () => {
+    const rev = getReverse();
+    send({ cmd: 'reverse_cancel', request_id: rev.pending ? rev.pending.request_id : 0 });
+  });
+  $('btnRevFocus').addEventListener('click', () => send({ cmd: 'reverse_focus_viewer' }));
+  $('btnRevReturn').addEventListener('click', () => send({ cmd: 'reverse_revoke' }));
+
+  // Topology inline hot-editor bindings
+  $('teEdge').addEventListener('change', (e) => {
+    if (!topoSelectedId) return;
+    send({ cmd: 'update_device_profile', id: topoSelectedId, edge: e.target.value, edge_order: 0 });
+  });
+  $('teOrder').addEventListener('change', (e) => {
+    if (!topoSelectedId) return;
+    send({ cmd: 'update_device_profile', id: topoSelectedId, edge_order: Number(e.target.value) || 0 });
+  });
+  $('teHotkey').addEventListener('change', (e) => {
+    if (!topoSelectedId) return;
+    send({ cmd: 'update_device_profile', id: topoSelectedId, hotkey_slot: Number(e.target.value) || 0 });
+  });
+
+  // Live reverse control policy bindings (Security tab)
+  document.querySelectorAll('#segRevPolicy .pol-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      state.settings.reverse_policy = btn.dataset.pol || 'ask_always';
+      renderReversePolicy();
+      pushReversePolicyHot();
+    });
+  });
+  $('cfgRevAllowWan').addEventListener('change', (e) => {
+    state.settings.reverse_allow_wan = !!e.target.checked;
+    pushReversePolicyHot();
+  });
+  $('cfgRevLockscreen').addEventListener('change', (e) => {
+    state.settings.allow_trusted_on_lockscreen = !!e.target.checked;
+    pushReversePolicyHot();
+  });
+  $('cfgRevShake').addEventListener('change', (e) => {
+    state.settings.reverse_shake_reclaim = !!e.target.checked;
+    pushReversePolicyHot();
+  });
+  $('cfgRevTimeout').addEventListener('change', () => pushReversePolicyHot());
+  $('cfgRevTimeout').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      pushReversePolicyHot();
+    }
+  });
+
+  // Desktop approval modal bindings (Strict safety: Esc rejects, Enter NEVER approves!)
+  $('btnRevReject').addEventListener('click', () => submitApproval('reject'));
+  $('btnRevOnce').addEventListener('click', () => submitApproval('approve_once'));
+  $('btnRevTimed').addEventListener('click', () => {
+    timedMenuOpen = !timedMenuOpen;
+    $('rmTimedRow').classList.toggle('hidden', !timedMenuOpen);
+  });
+  document.querySelectorAll('#rmTimedRow [data-timed]').forEach((btn) => {
+    btn.addEventListener('click', () => submitApproval('approve_timed', Number(btn.dataset.timed) || 30));
+  });
+  $('btnRevTrust').addEventListener('click', () => submitApproval('approve_trust'));
+  document.addEventListener('keydown', (e) => {
+    const open = !$('revModalBackdrop').classList.contains('hidden');
+    if (open) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        submitApproval('reject');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    } else if (e.key === 'Escape' && !$('devMorePop').classList.contains('hidden')) {
+      closeDevMorePop();
+    }
+  }, true);
+
+  $('btnStartStop').addEventListener('click', () => send({ cmd: 'start_stop' }));
+
+  $('btnScanPhones').addEventListener('click', () => send({ cmd: 'phone_scan' }));
+  $('btnToggleManualPhone').addEventListener('click', () => {
+    phoneManualOpen = !phoneManualOpen;
+    renderPhones();
+    if (phoneManualOpen) {
+      (phoneManualTab === 'pair' ? $('inpPairEp') : $('inpPhoneEp')).focus();
+    }
+  });
+  $('pmTabConnect').addEventListener('click', () => {
+    phoneManualTab = 'connect';
+    renderPhones();
+    $('inpPhoneEp').focus();
+  });
+  $('pmTabPair').addEventListener('click', () => {
+    phoneManualTab = 'pair';
+    renderPhones();
+    $('inpPairEp').focus();
+  });
+  $('btnManualConnect').addEventListener('click', () => {
+    const ep = $('inpPhoneEp').value.trim();
+    send({ cmd: 'phone_connect', endpoint: ep, open: true });
+  });
+  $('inpPhoneEp').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btnManualConnect').click();
+  });
+  $('btnManualPair').addEventListener('click', () => {
+    const ep = $('inpPairEp').value.trim();
+    const code = $('inpPairCode').value.trim();
+    send({ cmd: 'phone_pair', endpoint: ep, code });
+  });
+  $('inpPairCode').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btnManualPair').click();
+  });
+
+  $('btnToggleSecret').addEventListener('click', () => {
+    const inp = $('cfgSecret');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+  $('btnGenSecret').addEventListener('click', () => send({ cmd: 'gen_secret' }));
+  $('cfgQuality').addEventListener('change', (e) => {
+    send({ cmd: 'set_quality', quality: Number(e.target.value) || 0 });
+  });
+  $('btnCopyMobileUrl').addEventListener('click', () => {
+    send({
+      cmd: 'copy_phone_url',
+      mobile_port: $('cfgMobilePort').value.trim(),
+      wan_host: $('cfgWanHost').value.trim()
+    });
+  });
+  $('cfgVoiceMode').addEventListener('change', (e) => {
+    const idx = Number(e.target.value) || 0;
+    state.settings.voice_asr_mode = idx;
+    send({ cmd: 'set_voice_mode', mode: idx });
+  });
+  $('btnAsrAction').addEventListener('click', () => {
+    const ap = state.asr_pack || {};
+    if (ap.downloading) {
+      send({ cmd: 'asr_cancel' });
+    } else if (ap.installed) {
+      send({ cmd: 'asr_remove' });
+    } else {
+      send({ cmd: 'asr_download' });
+    }
+  });
+  $('cfgBootStart').addEventListener('change', (e) => {
+    send({ cmd: 'set_boot_start', enabled: !!e.target.checked });
+  });
+  $('btnAdmin').addEventListener('click', () => send({ cmd: 'run_admin' }));
+  $('btnService').addEventListener('click', () => send({ cmd: 'toggle_service' }));
+  $('btnFirewall').addEventListener('click', () => send({ cmd: 'firewall' }));
+
+  document.querySelectorAll('[data-reset-form]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      syncSettingsFormFromState();
+      showToast(state.lang === 'en' ? 'Changes discarded' : '已还原未保存更改');
+    });
+  });
+  document.querySelectorAll('[data-save-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => send(collectSettingsPayload()));
+  });
+
+  $('btnCopyLogs').addEventListener('click', () => send({ cmd: 'copy_logs' }));
+  $('btnClearLog').addEventListener('click', () => {
+    logLines = [];
+    renderLogs();
+    send({ cmd: 'clear_log' });
+  });
+
+  document.querySelectorAll('#view-screen input, #view-screen select, #view-security input, #view-security select, #view-system input').forEach((el) => {
+    if (el.closest('#topoWrap, #revPolicyGroup, #trustedListGroup')) return;
+    el.addEventListener('input', () => { dirtySettings = true; });
+    el.addEventListener('change', () => { dirtySettings = true; });
+  });
+
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'state') {
+        const prevSettings = state.settings;
+        const prevReverse = state.reverse;
+        const keepPage = state.page;
+        state = Object.assign({}, state, msg);
+        if (!msg.page) state.page = keepPage;
+        if (msg.settings) {
+          state.settings = Object.assign({}, prevSettings, msg.settings);
+        }
+        if (msg.reverse) {
+          state.reverse = Object.assign({}, prevReverse, msg.reverse);
+          revSyncMs = Date.now();
+        }
+        if (!dirtySettings || msg.force_sync_form) {
+          syncSettingsFormFromState();
+        }
+        render();
+        if (msg.scroll_bottom) {
+          const pane = document.querySelector('#view-' + state.page + ' .set-body');
+          if (pane) pane.scrollTop = pane.scrollHeight;
+        }
+      } else if (msg.type === 'log' && typeof msg.line === 'string') {
+        logLines.push(msg.line);
+        if (logLines.length > 260) logLines.shift();
+        renderLogs();
+      } else if (msg.type === 'logs' && Array.isArray(msg.lines)) {
+        logLines = msg.lines.slice(-260);
+        renderLogs();
+      } else if (msg.type === 'phone_state') {
+        phoneState = Object.assign({}, phoneState, msg);
+        renderPhones();
+      } else if (msg.type === 'toast' && typeof msg.text === 'string') {
+        showToast(msg.text);
+      } else if (msg.type === 'view') {
+        if (msg.page) {
+          state.page = msg.page;
+        } else if (msg.view === 'main') {
+          state.page = 'overview';
+        } else if (msg.view === 'phone') {
+          state.page = 'phone';
+        } else if (msg.view === 'settings') {
+          state.page = msg.tab === 1 ? 'security' : (msg.tab === 2 ? 'system' : (msg.tab === 3 ? 'logs' : 'screen'));
+        }
+        render();
+      }
+    });
+  }
+
+  syncSettingsFormFromState();
+  render();
+  send({ cmd: 'ready' });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+[package]
+name = "rust_kvm_android"
+version = "0.38.0"
+edition = "2024"
+
+[lib]
+name = "rust_kvm_android"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
